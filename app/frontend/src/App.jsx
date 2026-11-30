@@ -356,7 +356,27 @@ function startPan(event) {
         <section className="panel photo-panel">
           <div className="photo-heading">
             <p className="photo-formats">JPG, PNG or WebP · front of card</p>
-            {previewUrl && <button type="button" className="change-photo" onClick={() => uploadInput.current?.click()}>Change photo</button>}
+            {previewUrl && (
+              <button
+                type="button"
+                className="change-photo"
+                onClick={() => {
+                  if (previewUrl) URL.revokeObjectURL(previewUrl);
+                  setFile(null);
+                  setPreviewUrl("");
+                  setImageSize(null);
+                  setOuter([]);
+                  setInnerCorners([]);
+                  setActiveLandmark("outer");
+                  setResult(null);
+                  setError("");
+                  setConfirmed(false);
+                  applyView({ zoom: 1, x: 0, y: 0 });
+                }}
+              >
+                Change photo
+              </button>
+            )}
           </div>
           {!previewUrl ? (
             <div className="dropzone">
