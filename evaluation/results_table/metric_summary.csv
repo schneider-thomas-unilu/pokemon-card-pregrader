@@ -1,0 +1,8 @@
+﻿Evaluation metric,Original AI (before),Improved AI (after),Definition / note
+Image-validation accuracy,16/19 = 84.2%,18/19 = 94.7%,Agreement with human gradeable/ungradeable reference on 19 clear cases; image 13 excluded.
+Correct validation decisions,16,18,Count out of 19 unambiguous cases.
+Incorrect validation decisions,3,1,Count out of 19 unambiguous cases.
+Verified additional defects,Not measured,Not measured,Requires second human inspection of AI-only findings; do not count unverified findings.
+Defect-level precision / recall / F1,Not calculable,Not calculable,Requires structured human labels for each defect category and adjudication.
+Numerical grade accuracy,Not available,Not available,No human numerical grade labels were supplied for comparison.
+Evaluation sample,20 images,20 images,Same image IDs used for both model versions; image 13 excluded from primary metric.
