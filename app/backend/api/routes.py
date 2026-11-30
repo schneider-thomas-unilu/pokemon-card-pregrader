@@ -11,10 +11,11 @@ from io import BytesIO
 from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from PIL import Image, ImageFilter, ImageStat, UnidentifiedImageError
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
 from ..services.centering import calculate_centering
+from ..services.photo_quality import detail_problem, has_pixel_grid, has_visible_outline
 from ..services.gemini_contract import (
     DEFECT_TYPES,
     GEMINI_PROMPT,
@@ -60,22 +61,105 @@ def _read_points(value: str, label: str) -> tuple[tuple[float, float], ...]:
     return tuple((float(point[0]), float(point[1])) for point in points)
 
 
-def _quality_gate(image: Image.Image) -> list[str]:
+def _quality_gate(
+    image: Image.Image, corners: tuple[tuple[float, float], ...] | None = None
+) -> list[str]:
     reasons = []
     if image.width < 300 or image.height < 400:
         reasons.append("Use a higher-resolution photo (at least 300 × 400 pixels).")
 
-    grayscale = image.convert("L")
-    mean_luminance = ImageStat.Stat(grayscale).mean[0]
-    if mean_luminance < 12:
-        reasons.append("The photo is too dark; use brighter, even lighting.")
-    elif mean_luminance > 245:
-        reasons.append("The photo is overexposed; reduce glare and use softer lighting.")
+    if corners:
+        # Leave room to see the card perimeter and its rounded corners.
+        margin = max(2, min(image.size) * 0.01)
+        if any(
+            not (margin <= x <= image.width - margin and margin <= y <= image.height - margin)
+            for x, y in corners
+        ):
+            reasons.append(
+                "The selected card outline is too close to the photo edge. "
+                "Retake the photo with all four corners and edges visible and space around the card."
+            )
+            return reasons
 
-    edge_deviation = ImageStat.Stat(grayscale.filter(ImageFilter.FIND_EDGES)).stddev[0]
-    if edge_deviation < 5:
-        reasons.append("The photo appears out of focus; retake it with the card in focus.")
+        left = math.floor(min(x for x, _ in corners))
+        top = math.floor(min(y for _, y in corners))
+        right = math.ceil(max(x for x, _ in corners))
+        bottom = math.ceil(max(y for _, y in corners))
+        card = image.crop((left, top, right, bottom))
+        edges = [math.dist(a, b) for a, b in zip(corners, corners[1:] + corners[:1])]
+        short_side, long_side = sorted((min(edges[::2]), min(edges[1::2])))
+        if short_side < 240 or long_side < 320:
+            reasons.append(
+                "The card occupies too few pixels. Move closer and keep the full card in frame."
+            )
+        if not has_visible_outline(image, corners):
+            reasons.append(
+                "The full card outline could not be verified. Keep every edge and corner "
+                "visible against a contrasting background, and check the selected corners."
+            )
+    else:
+        card = image.copy()
+
+    original_width, original_height = card.size
+    if min(card.size) < 5:
+        return reasons + ["Move closer so the entire card fills more of the photo."]
+    if has_pixel_grid(card):
+        reasons.append("The card looks pixelated. Use the original photo at full resolution.")
+    card.thumbnail((512, 512), Image.Resampling.LANCZOS)
+    mask = Image.new("L", card.size, 255 if corners is None else 0)
+    if corners:
+        ImageDraw.Draw(mask).polygon(
+            [
+                ((x - left) * card.width / original_width, (y - top) * card.height / original_height)
+                for x, y in corners
+            ],
+            fill=255,
+        )
+
+    # Exclude the outline and filter borders so background detail cannot hide blur.
+    mask = mask.filter(ImageFilter.MinFilter(5))
+    mask.paste(0, (0, 0, card.width, 2))
+    mask.paste(0, (0, card.height - 2, card.width, card.height))
+    mask.paste(0, (0, 0, 2, card.height))
+    mask.paste(0, (card.width - 2, 0, card.width, card.height))
+    card_pixels = mask.histogram()[255]
+    if not card_pixels:
+        return reasons + ["Move closer so the entire card fills more of the photo."]
+
+    grayscale = card.convert("L")
+    mean_luminance = ImageStat.Stat(grayscale, mask).mean[0]
+    if mean_luminance < 12:
+        reasons.append("The card is too dark; use brighter, even lighting.")
+    elif mean_luminance > 245:
+        reasons.append("The card is overexposed; reduce glare and use softer lighting.")
+    else:
+        reasons.extend(_reflection_reasons(card, mask, card_pixels))
+
+    if problem := detail_problem(grayscale, mask):
+        reasons.append(problem)
     return reasons
+
+
+def _reflection_reasons(card: Image.Image, mask: Image.Image, card_pixels: int) -> list[str]:
+    # Reflections that wash out detail often clip all three color channels.
+    red, green, blue = card.convert("RGB").split()
+    highlights = ImageChops.darker(ImageChops.darker(red, green), blue)
+    clipped = highlights.point([0] * 250 + [255] * 6).filter(ImageFilter.MinFilter(3))
+    clipped = ImageChops.multiply(clipped, mask)
+    clipped_pixels = clipped.histogram()[255]
+    if clipped_pixels >= 0.08 * card_pixels:
+        return ["A bright reflection covers a large part of the card. Tilt the card or use diffuse lighting."]
+
+    # Overlapping windows catch small hotspots that straddle a tile boundary.
+    window = max(8, round(min(card.size) * 0.15))
+    step = window // 2
+    for top in range(0, card.height - window + 1, step):
+        for left in range(0, card.width - window + 1, step):
+            box = (left, top, left + window, top + window)
+            if clipped.crop(box).histogram()[255] >= 0.45 * window**2:
+                return ["A local glare spot obscures part of the card. Change the angle or turn off the flash."]
+    return []
+
 
 
 def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
@@ -368,22 +452,20 @@ async def analyze_card(
                     status_code=413,
                     detail="Image resolution exceeds the 30-megapixel limit.",
                 )
-            image = source.convert("RGB")
+            image = ImageOps.exif_transpose(source).convert("RGB")
     except (UnidentifiedImageError, OSError) as error:
         raise HTTPException(status_code=415, detail="Upload a valid JPEG, PNG, or WebP image.") from error
     if image_format not in ALLOWED_FORMATS:
         raise HTTPException(status_code=415, detail="Upload a valid JPEG, PNG, or WebP image.")
 
-    retake_reasons = _quality_gate(image)
+    corners = _read_points(card_corners, "Card corners")
+    retake_reasons = await run_in_threadpool(_quality_gate, image, corners)
     if retake_reasons:
         raise HTTPException(
             status_code=422,
             detail={"message": "Photo did not pass the basic quality check.", "retake_reasons": retake_reasons},
         )
 
-    corners = _read_points(card_corners, "Card corners")
-    if any(x < 0 or y < 0 or x > image.width or y > image.height for x, y in corners):
-        raise HTTPException(status_code=422, detail="Selected corners must be inside the uploaded image.")
     inner = _read_points(inner_corners, "Inner printed border")
     if any(x < 0 or y < 0 or x > image.width or y > image.height for x, y in inner):
         raise HTTPException(status_code=422, detail="Selected inner-border corners must be inside the uploaded image.")
@@ -409,8 +491,8 @@ async def analyze_card(
             {
                 "factor": "Photo quality",
                 "explanation": (
-                    "The app checked minimum image dimensions, average brightness, "
-                    "and an edge-detail focus proxy before accepting the photo."
+                    "The app checked card resolution, pixelation, focus, visible edges, "
+                    "brightness, reflections, and local glare before accepting the photo."
                 ),
                 "result": (
                     f"Passed basic checks at {image.width} × {image.height} pixels."

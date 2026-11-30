@@ -17,15 +17,22 @@
 15. can you decouple the experiment from the main app. I don't want any dependencies on the experiment folder
 16. make the dots on the corner selection and inner corner selection much smaller
 17. Can you generate a architecture diagram with these important points:
-Architecture diagram: what it must show
-One diagram, made with a diagramming tool (draw.io, Excalidraw, Mermaid, PlantUML), exported as PNG or
-SVG into the repository and referenced from the README. Hand-drawn diagrams are not accepted in the
-final package. It must show:
-the user-facing parts, the services you wrote, and your data stores
-every external API and model by name and version (for example gpt-4o-mini , whisper-large-v3 )
-where prompts and model configuration live
-the direction of data flow between components
-a marked boundary showing which data leaves your system and to whom
-how secrets are handled
+    Architecture diagram: what it must show
+    One diagram, made with a diagramming tool (draw.io, Excalidraw, Mermaid, PlantUML), exported as PNG or
+    SVG into the repository and referenced from the README. Hand-drawn diagrams are not accepted in the
+    final package. It must show:
+    the user-facing parts, the services you wrote, and your data stores
+    every external API and model by name and version (for example gpt-4o-mini , whisper-large-v3 )
+    where prompts and model configuration live
+    the direction of data flow between components
+    a marked boundary showing which data leaves your system and to whom
+    how secrets are handled
 18. can you optimize it and make it more visually appealing, try to condense text
 19. remove health check completely from the project, it is unecessary for this project
+20. Look at the prompts.md and write the prompts I gave to you on it, in the right sequence and do this for every future prompt
+21. In our quality gate:
+    We currently only have luminance quality check, add blur reflection and if the entrie card is to be seen, local glare,
+22. for trhe corner selection, make it automatically selct outer and inner borders
+    make corner selection for outer corners and inner corners automatically, the user can still drag and drop manually if there is a need for it
+23. the automatic selection has a lot of flaws, please make it work
+24. the quality check doesnt chekc for pixelated cards, or low qquality cards, or blurry cards, and it doesntr check if the entire card is visible

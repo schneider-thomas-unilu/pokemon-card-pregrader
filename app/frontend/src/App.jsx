@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { detectImageBorders } from "./borderDetection.js";
 import logo from "./logo.svg";
 
 const defectLabels = {
@@ -77,6 +78,15 @@ export default function App() {
     const selected = event.target.files?.[0];
     event.target.value = "";
     setPhoto(selected);
+  }
+
+  function preparePhoto(event) {
+    const image = event.currentTarget;
+    setImageSize({ width: image.naturalWidth, height: image.naturalHeight });
+    const { outer: detectedOuter, inner: detectedInner } = detectImageBorders(image);
+    setOuter(detectedOuter);
+    setInnerCorners(detectedInner);
+    setActiveLandmark(detectedOuter.length === 4 ? "inner" : "outer");
   }
 
   function closeCamera() {
@@ -176,8 +186,12 @@ export default function App() {
     const y = ((event.clientY - bounds.top) / bounds.height) * naturalHeight;
     const point = [Number(x.toFixed(2)), Number(y.toFixed(2))];
     if (activeLandmark === "outer") {
-      setOuter((points) => [...points, point]);
-      if (outer.length === 3) setActiveLandmark("inner");
+      const nextOuter = [...outer, point];
+      setOuter(nextOuter);
+      if (nextOuter.length === 4) {
+        setInnerCorners(detectImageBorders(event.currentTarget, nextOuter).inner);
+        setActiveLandmark("inner");
+      }
     } else {
       setInnerCorners((points) => [...points, point]);
     }
@@ -404,7 +418,7 @@ function startPan(event) {
                 ref={frameRef}
                 style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`, "--zoom": view.zoom }}
               >
-                <img ref={imageRef} onPointerDown={startDrag} onDragStart={(e) => e.preventDefault()} src={previewUrl} alt="Uploaded card; click to mark the requested corners" onClick={selectLandmark} onLoad={(event) => setImageSize({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })} />
+                <img key={previewUrl} ref={imageRef} onPointerDown={startDrag} onDragStart={(e) => e.preventDefault()} src={previewUrl} alt="Uploaded card with editable border corners" onClick={selectLandmark} onLoad={preparePhoto} />
                 <div className="image-overlay">
                   {(outerPath || innerPath) && (
                     <svg className="image-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -422,7 +436,7 @@ function startPan(event) {
           {file && (
             <div className="landmark-controls">
               <div className="landmark-topline">
-                <div><strong>Mark the card borders, clockwise</strong></div>
+                <div><strong>Review the card borders</strong></div>
               </div>
               <div className="mark-actions">
                 <button type="button" className={`mark-tab outer-tab${activeLandmark === "outer" ? " active" : ""}`} onClick={() => setActiveLandmark("outer")}>Outside corners ({outer.length}/4)</button>
@@ -430,13 +444,13 @@ function startPan(event) {
                 <button type="button" className="text-button" onClick={resetActivePoints}>Reset points</button>
               </div>
               <p className="next-point">
-                {activeLandmark === "outer"
+                {outer.length === 4 && innerCorners.length === 4
+                  ? "Drag any corner to adjust the outlines, then build your card review."
+                  : activeLandmark === "outer"
                   ? outer.length < 4
                     ? "Tap the outside corners, starting at the top-left and moving clockwise."
                     : "Outside corners are marked. Select the inner printed border to continue."
-                  : innerCorners.length < 4
-                    ? "Tap the inner border corners, starting at the top-left and moving clockwise."
-                    : "Both borders are marked. Review the outlines, then build your card review."}
+                  : "Tap the inner border corners, starting at the top-left and moving clockwise."}
               </p>
               <label className="confirm-line">
                 <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
