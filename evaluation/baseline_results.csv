@@ -1,0 +1,21 @@
+﻿image_id,manual_grading,review_status,corner_wear,edge_wear,surface_scratches,card_bending,other_visible_issue
+1,Slight corner damage on the left top corner,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (80%),Not seen (90%)
+2,No issues,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (80%),Not seen (90%)
+3,Corner damage and card has been bent,Passed,Not seen (90%),Not seen (90%),Not seen (85%),Not seen (80%),Not seen (90%)
+4,Horizontal crease in the top half and slight bending,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Possible (95%),Not seen (90%)
+5,Tear on the left side in the middle,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Possible (100%),Not seen (90%)
+6,No issues,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (80%),Not seen (90%)
+7,Multiple creases and card has been bent multiple times,Passed,Possible (95%),Possible (90%),Not seen (70%),Possible (100%),Not seen (80%)
+8,Card has been painted on,Passed,Possible (90%),Possible (95%),Possible (85%),Not seen (70%),Possible (100%): Altered art with extensive hand-painted modifications covering the original card surface
+9,No issues,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (80%),Not seen (90%)
+10,No issues,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (80%),Not seen (90%)
+11,Photo too dark and blurry to grade,Failed,,,,,
+12,Edges and corners are damaged and the surface has scratches and creases,Passed,Possible (95%),Possible (95%),Possible (90%),Possible (100%),Possible (90%): Significant surface wear and potential delamination or heavy scuffing along the left border
+13,Slightly blurry and some glare,Failed,,,,,
+14,Edges and corners are damaged and the card is held together by tape,Passed,Possible (95%),Possible (95%),Possible (90%),Possible (90%),"Possible (90%): Damaged or dirty protective sleeve obscuring the surface, with visible degradation and potential staining"
+15,"Card only half visible, so ungradable",Failed,,,,,
+16,"Corners and edges are worn, as well as surface scratches and multiple creases",Failed,,,,,
+17,"No card, so ungradable",Passed,Not seen (90%),Not seen (90%),Not seen (90%),Not seen (90%),"Possible (100%): Image contains no Pokémon card; appears to show a blurry, out-of-focus wall or empty surface"
+18,"Heavy glare, so ungradable",Failed,,,,,
+19,"No card, so ungradable",Failed,,,,,
+20,"No issues, although the brightness is not really high",Failed,,,,,
