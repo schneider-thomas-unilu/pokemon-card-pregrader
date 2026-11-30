@@ -42,7 +42,6 @@ export default function App() {
   const [innerCorners, setInnerCorners] = useState([]);
   const [activeLandmark, setActiveLandmark] = useState("outer");
   const includeAi = true;
-  const [confirmed, setConfirmed] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState("");
   const [result, setResult] = useState(null);
@@ -70,7 +69,6 @@ export default function App() {
     setActiveLandmark("outer");
     setResult(null);
     setError("");
-    setConfirmed(false);
     applyView({ zoom: 1, x: 0, y: 0 });
   }
 
@@ -285,13 +283,6 @@ function startPan(event) {
     if (innerCorners.length !== 4) {
       return setError("Mark all four corners of the inner printed border.");
     }
-    if (!confirmed) return setError("Confirm that the full card is visible and the photo is yours to analyze.");
-    if (!window.confirm(
-      "AI condition analysis is required to build your card review. " +
-      "Your card photo will be sent to Google Gemini for analysis. Continue?"
-    )) {
-      return;
-    }
 
     const data = new FormData();
     data.append("image_file", file);
@@ -392,7 +383,6 @@ function startPan(event) {
                   setActiveLandmark("outer");
                   setResult(null);
                   setError("");
-                  setConfirmed(false);
                   applyView({ zoom: 1, x: 0, y: 0 });
                 }}
               >
@@ -452,10 +442,6 @@ function startPan(event) {
                     : "Outside corners are marked. Select the inner printed border to continue."
                   : "Tap the inner border corners, starting at the top-left and moving clockwise."}
               </p>
-              <label className="confirm-line">
-                <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
-                <span>The entire card is visible and I have permission to analyze this photo.</span>
-              </label>
             </div>
           )}
         </section>
@@ -482,7 +468,10 @@ function startPan(event) {
             <button type="submit" className="analyze-button" disabled={busy || !file}>
               {busy ? "Building your review…" : "Build my card review"} <span>↗</span>
             </button>
-            <p className="privacy-note">Your photo isn’t stored here. This is a visual guide, not a professional grade.</p>
+            <p className="privacy-note">
+              Your photo is sent to Google Gemini for AI condition analysis.
+              This is a visual guide, not a professional grade.
+            </p>
           </section>
         </aside>
       </form>
