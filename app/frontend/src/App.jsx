@@ -674,13 +674,6 @@ function Result({ result, photoUrl }) {
         </article>
       )}
 
-      <article className="result-card">
-        <h3>Card outline</h3>
-        <p>
-          The four marked outside corners identify the card and correct
-          perspective for the centering estimate.
-        </p>
-      </article>
 
 
       <article className="result-card marked-photo-card">
