@@ -50,3 +50,15 @@
 30. can you make the corner detection more accurate, as it has diffiulties right now for low contrast background images, also make corner selection always selct corners, so that users only have to drag and drop them
 31. if a card is horizontal, the corner detection fails miserably
 32. add a commmit message and push
+33. use this image as reference, the corner detection fails with horizontal cards, it tries to put the corners as if it were vertical
+34. make it that the gemini ai returns the card name and laguage so that the pokewallet can use the right language of the cards for the value
+35. how does the code currently look up the card id for pokewallet
+36. **Reshiram ex · Karmesin & Purpur · 166/086 · German**
+
+    **PokéWallet has no verified price catalog for this set in the printed language.**
+
+    why do i get this then for my german reshiram
+37. can you fix it so that it gets it right
+38. make it so that if it doesnt find a specific card language that it falls back to english
+39. make it so that if it doesnt find a specific card language that it falls back to english, but at a disclaimer telling that the lannguages differ if it happens
+40. commit and push

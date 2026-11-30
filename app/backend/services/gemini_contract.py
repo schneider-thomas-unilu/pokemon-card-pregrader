@@ -80,7 +80,16 @@ For pricing, identify the exact card printing. Transcribe the collector number
 including its printed denominator when readable. Give the official set name and 
 short set code only if you can identify them. Use empty strings for unreadable 
 or uncertain identifiers. For finish, use unknown unless you can distinguish 
-normal, holo, or reverse_holo from this photo. Never guess a price.
+normal, holo, or reverse_holo from this photo. Transcribe the card name as printed,
+preserving accents and the original script. Also give the official English card
+name in english_name if known, preserving suffixes such as ex or VMAX. Use an
+empty string if uncertain. For the set, read the short expansion
+code beside the collector number (for example WHT). Use the exact expansion name
+when identifiable (for example Weiße Flammen), and leave the name blank if only
+the series name (for example Karmesin & Purpur) is known. Identify the language from the printed
+card text, even when the name is identical in several languages. Give an empty
+name or use "unknown" for language when the corresponding text is unreadable.
+Never guess a price.
 """
 
 
@@ -148,6 +157,13 @@ def gemini_response_schema() -> dict:
             "card_identity": {
                 "type": "OBJECT",
                 "properties": {
+                    "name": {"type": "STRING"},
+                    "english_name": {"type": "STRING"},
+                    "language": {
+                        "type": "STRING",
+                        "enum": ["en", "ja", "de", "fr", "it", "es", "pt", "ko",
+                                 "zh-cn", "zh-tw", "th", "id", "other", "unknown"],
+                    },
                     "collector_number": {"type": "STRING"},
                     "set_name": {"type": "STRING"},
                     "set_code": {"type": "STRING"},
@@ -156,7 +172,7 @@ def gemini_response_schema() -> dict:
                         "enum": ["normal", "holo", "reverse_holo", "unknown"],
                     },
                 },
-                "required": ["collector_number", "set_name", "set_code", "finish"],
+                "required": ["name", "english_name", "language", "collector_number", "set_name", "set_code", "finish"],
             },
             "defects": {
                 "type": "OBJECT",

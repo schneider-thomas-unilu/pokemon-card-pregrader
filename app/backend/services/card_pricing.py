@@ -11,6 +11,12 @@ import urllib.request
 from .graded_pricing import lookup_graded_prices
 
 logger = logging.getLogger(__name__)
+SET_LANGUAGES = {
+    "en": {"en", "eng"}, "ja": {"ja", "jpn", "jap"}, "de": {"de", "deu", "ger"},
+    "fr": {"fr", "fra", "fre"}, "it": {"it", "ita"}, "es": {"es", "spa"},
+    "pt": {"pt", "por"}, "ko": {"ko", "kor"}, "th": {"th", "tha"}, "id": {"id", "ind"},
+    "zh-cn": {"zh-cn", "chn", "chs"}, "zh-tw": {"zh-tw", "cht"},
+}
 
 
 def _normalized(value):
@@ -23,6 +29,27 @@ def _collector_number(value):
         re.sub(r"(?<!\d)0+(?=\d)", "", _normalized(part))
         for part in str(value or "").split("/")
     )
+
+
+def _set_name_matches(provider_name, set_name):
+    full_name = str(provider_name or "")
+    return bool(set_name) and set_name in {
+        _normalized(full_name), _normalized(full_name.partition(":")[2]),
+    }
+
+
+def _name_matches(printed_name, info, *, exact=False):
+    def normalized_name(value):
+        return "".join(char for char in unicodedata.normalize("NFKC", value).casefold() if char.isalnum())
+
+    expected = normalized_name(printed_name)
+    if not expected:
+        return False
+    names = [str(info.get(field) or "") for field in ("name", "clean_name")]
+    if exact:
+        return any(normalized_name(re.sub(r"\s*-\s*[A-Z]*\d+/[A-Z]*\d+\s*$", "", name, flags=re.I))
+                   == expected for name in names)
+    return any(normalized_name(name).startswith(expected) for name in names)
 
 
 def _market_rows(card, source, finish):
@@ -68,18 +95,47 @@ def lookup_card_prices(identity):
     number_parts = _collector_number(number)
     set_code = _normalized(identity.get("set_code"))
     set_name = _normalized(identity.get("set_name"))
-    if not isinstance(number, str) or not number_parts[0] or not (set_code or set_name):
+    language = identity.get("language")
+    if language is not None and language not in SET_LANGUAGES:
+        return {"message": "A supported printed language could not be verified for pricing."}
+    printed_name = str(identity.get("name") or "").strip()
+    english_name = str(identity.get("english_name") or "").strip()
+    can_recover_set = bool(language and printed_name and len(number_parts) == 2 and all(number_parts))
+    if not isinstance(number, str) or not number_parts[0] or not (set_code or set_name or can_recover_set):
         return {"message": "The set and collector number could not be verified for pricing."}
+    headers = {"X-API-Key": api_key, "Accept": "application/json", "User-Agent": "A-Eye/1.0"}
 
-    query = urllib.parse.urlencode({"q": number.strip()[:40], "limit": 100})
-    request = urllib.request.Request(
-        f"https://api.pokewallet.io/search?{query}",
-        headers={"X-API-Key": api_key, "Accept": "application/json", "User-Agent": "A-Eye/1.0"},
-    )
-    try:
+    def fetch(path):
+        request = urllib.request.Request(f"https://api.pokewallet.io/{path}", headers=headers)
         with urllib.request.urlopen(request, timeout=6) as response:
-            payload = json.load(response)
+            return json.load(response)
+
+    try:
+        set_ids = set()
+        catalog_languages = {}
+        named_sets = set()
+        if language:
+            catalog = fetch("sets")["data"]
+            catalog_languages = {str(entry["set_id"]): entry.get("language") for entry in catalog}
+            named_sets = {
+                str(entry["set_id"]) for entry in catalog
+                if ((set_code and set_code == _normalized(entry.get("set_code")))
+                    or _set_name_matches(entry.get("name"), set_name))
+            }
+            set_ids = {
+                set_id for set_id in named_sets if catalog_languages[set_id] in SET_LANGUAGES[language]
+            }
+            if not set_ids and not can_recover_set and not named_sets:
+                return {"message": "PokéWallet has no verified price catalog for this set in the printed language."}
+        search_query = number.strip()[:40]
+        if len(set_ids) == 1:
+            search_query = f"{next(iter(set_ids))} {number.split('/')[0].strip()[:40]}"
+        params = {"q": search_query, "limit": 100}
+        if language:
+            params["lang"] = language
+        payload = fetch(f"search?{urllib.parse.urlencode(params)}")
         candidates = {}
+        references = {}
         for card in payload["results"]:
             info = card["card_info"]
             if info.get("product_type") == "sealed":
@@ -89,12 +145,54 @@ def lookup_card_prices(identity):
                 continue
             if len(number_parts) > 1 and len(actual_number) > 1 and actual_number != number_parts:
                 continue
-            actual_set = str(info.get("set_name") or "")
-            set_names = {_normalized(actual_set), _normalized(actual_set.partition(":")[2])}
-            if not ((set_code and set_code == _normalized(info.get("set_code")))
-                    or (set_name and set_name in set_names)):
+            if language:
+                set_id = str(info.get("set_id") or info.get("set_code"))
+                matches_set = set_id in set_ids
+                if not set_ids and can_recover_set and actual_number == number_parts and (
+                    not named_sets or set_id in named_sets
+                ) and _name_matches(printed_name, info, exact=True):
+                    catalog_language = catalog_languages.get(set_id)
+                    matches_set = catalog_language in SET_LANGUAGES[language]
+                    if language != "en" and catalog_language in SET_LANGUAGES["en"]:
+                        references[card["id"]] = card
+            else:
+                matches_set = ((set_code and set_code == _normalized(info.get("set_code")))
+                               or _set_name_matches(info.get("set_name"), set_name))
+            if not matches_set:
                 continue
             candidates[card["id"]] = card
+        if not candidates and not references and language and language != "en":
+            english_sets = {set_id for set_id in named_sets
+                            if catalog_languages[set_id] in SET_LANGUAGES["en"]}
+            fallback_query = number.strip()[:40]
+            if len(english_sets) == 1:
+                fallback_query = f"{next(iter(english_sets))} {number.split('/')[0].strip()[:40]}"
+            fallback_params = urllib.parse.urlencode({"q": fallback_query, "limit": 100, "lang": "en"})
+            for card in fetch(f"search?{fallback_params}")["results"]:
+                info = card["card_info"]
+                set_id = str(info.get("set_id") or info.get("set_code"))
+                if (info.get("product_type") == "sealed"
+                        or catalog_languages.get(set_id) not in SET_LANGUAGES["en"]):
+                    continue
+                actual_number = _collector_number(info.get("card_number"))
+                if english_sets:
+                    if (set_id not in english_sets or actual_number[0] != number_parts[0]
+                            or (len(number_parts) == len(actual_number) == 2 and actual_number != number_parts)):
+                        continue
+                elif not (can_recover_set and actual_number == number_parts
+                          and _name_matches(english_name or printed_name, info, exact=True)):
+                    continue
+                if english_name and not _name_matches(english_name, info):
+                    continue
+                references[card["id"]] = card
+        shared_reference = not candidates and len(references) == 1
+        if shared_reference:
+            candidates = references
+        if len(candidates) > 1 and printed_name:
+            named = {card_id: card for card_id, card in candidates.items()
+                     if _name_matches(printed_name, card["card_info"])}
+            if named:
+                candidates = named
         by_market = {
             source: [card for card in candidates.values() if card.get(source)]
             for source in ("cardmarket", "tcgplayer")
@@ -120,15 +218,23 @@ def lookup_card_prices(identity):
         cardmarket_url = (sources.get("cardmarket", {}).get("cardmarket") or {}).get("product_url") or ""
         numbered_listing = re.search(r"(?:^|[-/])V\d+(?=[-/]|$)", urllib.parse.urlsplit(cardmarket_url).path, re.I)
         info = card["card_info"]
-        graded_prices = lookup_graded_prices(sources.get("tcgplayer", {}).get("tcgplayer"), finish)
+        graded_prices = [] if shared_reference else lookup_graded_prices(
+            sources.get("tcgplayer", {}).get("tcgplayer"), finish
+        )
         return {
             "card": {
-                "name": info.get("name"), "set": info.get("set_name") or info.get("set_code"),
+                "name": printed_name or info.get("name"), "set": info.get("set_name") or info.get("set_code"),
                 "number": info.get("card_number"),
+                "language": language,
+                "market_url": next((row["url"] for row in _market_rows(
+                    sources.get("cardmarket", {}), "cardmarket", "unknown"
+                ) if row["url"]), None),
             },
             "prices": prices,
             "graded_prices": graded_prices,
             "finish_identified": finish != "unknown",
+            "shared_reference": shared_reference,
+            "price_language": "en" if shared_reference else language,
             "printing_needs_confirmation": separate_listings or bool(numbered_listing),
             "message": None if prices else "No market benchmark was available for this finish.",
         }

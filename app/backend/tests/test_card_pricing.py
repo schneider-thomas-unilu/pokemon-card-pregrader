@@ -40,6 +40,70 @@ class CardPricingTests(unittest.TestCase):
         self.assertEqual({row["currency"] for row in result["prices"]}, {"EUR", "USD"})
         self.assertTrue(result["printing_needs_confirmation"])
 
+    @patch.dict("os.environ", {"CARD_PRICING_KEY": "test-key"})
+    @patch("urllib.request.urlopen")
+    def test_requires_the_printed_set_language_and_localizes_the_search(self, urlopen):
+        english = {**self.card, "id": "english",
+                   "card_info": {**self.card["card_info"], "set_id": "10", "language": "fr"}}
+        french = {**self.card, "id": "french",
+                  "card_info": {**self.card["card_info"], "set_id": "20", "name": "Bulbizarre"}}
+        urlopen.side_effect = [
+            io.BytesIO(json.dumps({"data": [
+                {"set_code": "MEW", "set_id": "10", "language": "eng"},
+                {"set_code": "MEW", "set_id": "20", "language": "fre"},
+            ]}).encode()),
+            io.BytesIO(json.dumps({"results": [english, french]}).encode()),
+        ]
+        result = lookup_card_prices({**self.identity, "name": "Bulbizarre", "language": "fr"})
+        self.assertEqual(result["card"]["language"], "fr")
+        self.assertEqual(result["card"]["name"], "Bulbizarre")
+        self.assertIn("q=20+001", urlopen.call_args.args[0].full_url)
+        self.assertIn("lang=fr", urlopen.call_args.args[0].full_url)
+
+    @patch.dict("os.environ", {"CARD_PRICING_KEY": "test-key"})
+    @patch("urllib.request.urlopen")
+    def test_english_fallback_is_labeled_when_french_catalog_is_missing(self, urlopen):
+        card = {**self.card, "card_info": {**self.card["card_info"], "set_id": "10"}}
+        urlopen.side_effect = [
+            io.BytesIO(json.dumps({"data": [
+                {"set_code": "MEW", "set_id": "10", "language": "eng"},
+            ]}).encode()),
+            io.BytesIO(json.dumps({"results": [card]}).encode()),
+            io.BytesIO(json.dumps({"results": [card]}).encode()),
+        ]
+        result = lookup_card_prices({
+            **self.identity, "name": "Bulbizarre", "english_name": "Bulbasaur", "language": "fr",
+        })
+        self.assertEqual(result["card"]["language"], "fr")
+        self.assertEqual(result["price_language"], "en")
+        self.assertTrue(result["shared_reference"])
+        self.assertTrue(result["prices"])
+        self.assertIn("lang=en", urlopen.call_args.args[0].full_url)
+
+    @patch.dict("os.environ", {"CARD_PRICING_KEY": "test-key"})
+    @patch("urllib.request.urlopen")
+    def test_recovers_reshiram_expansion_but_labels_shared_prices(self, urlopen):
+        card = {**self.card, "card_info": {
+            "name": "Reshiram-ex", "card_number": "166/086", "set_id": "20",
+            "set_name": "SV: White Flare", "language": "de",
+        }}
+        other = {**card, "id": "other", "card_info": {**card["card_info"], "name": "Zekrom-ex", "set_id": "30"}}
+        urlopen.side_effect = [
+            io.BytesIO(json.dumps({"data": [
+                {"set_code": "WHT", "set_id": "20", "language": "eng"},
+                {"set_code": "BLK", "set_id": "30", "language": "eng"},
+            ]}).encode()),
+            io.BytesIO(json.dumps({"results": [other, card]}).encode()),
+        ]
+        result = lookup_card_prices({
+            "name": "Reshiram ex", "collector_number": "166/086", "set_name": "Karmesin & Purpur",
+            "language": "de", "finish": "normal",
+        })
+        self.assertEqual(result["card"]["set"], "SV: White Flare")
+        self.assertTrue(result["shared_reference"])
+        self.assertTrue(result["prices"])
+        self.assertEqual(result["graded_prices"], [])
+
     @patch.dict("os.environ", {"CARD_PRICING_KEY0": "test-key"})
     @patch("urllib.request.urlopen")
     def test_ambiguous_printings_are_not_priced(self, urlopen):

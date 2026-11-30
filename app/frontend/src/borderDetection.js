@@ -212,6 +212,25 @@ function detectPortrait(data, width, height, index) {
   const project = projectCard(outer);
   if (!project) return empty;
 
+  // Compare strips on opposite sides of each edge. A false rectangle can
+  // enclose artwork yet have one side running entirely through the background.
+  const separation = outer.map(([x, y], side) => {
+    const [nx, ny] = outer[(side + 1) % 4];
+    const dx = nx - x;
+    const dy = ny - y;
+    const length = Math.hypot(dx, dy);
+    const changes = [];
+    for (let i = 0; i < 21; i += 1) {
+      const t = 0.1 + i * 0.04;
+      const px = x + dx * t;
+      const py = y + dy * t;
+      const offsetX = -dy / length * 4;
+      const offsetY = dx / length * 4;
+      changes.push(difference(pixel(px - offsetX, py - offsetY), pixel(px + offsetX, py + offsetY)));
+    }
+    return changes.sort((a, b) => a - b)[7];
+  });
+
   // Sample the printed border in perspective-corrected card coordinates.
   const cardWidth = 160;
   const cardHeight = 224;
@@ -226,40 +245,50 @@ function detectPortrait(data, width, height, index) {
   if (details < 20) return empty;
 
   const swap = (y, x) => cardPixel(x, y);
-  const innerLeft = findPrintedEdge(0, cardWidth, cardHeight, 1, cardPixel, difference);
-  const innerRight = findPrintedEdge(cardWidth, cardWidth, cardHeight, -1, cardPixel, difference);
-  const innerTop = findPrintedEdge(0, cardHeight, cardWidth, 1, swap, difference);
-  const innerBottom = findPrintedEdge(cardHeight, cardHeight, cardWidth, -1, swap, difference);
+  function printedPair(extent, length, sample) {
+    let near = findPrintedEdge(0, extent, length, 1, sample, difference);
+    let far = findPrintedEdge(extent, extent, length, -1, sample, difference);
+    // A deep line with no opposing border is often a text box on full-art cards.
+    if (!far && near?.position > extent * 0.1) near = null;
+    if (!near && far?.position < extent * 0.9) far = null;
+    return [near, far];
+  }
+  const [innerLeft, innerRight] = printedPair(cardWidth, cardHeight, cardPixel);
+  const [innerTop, innerBottom] = printedPair(cardHeight, cardWidth, swap);
   const inner = [
-    [innerLeft?.position ?? cardWidth * 0.07, innerTop?.position ?? cardHeight * 0.07],
-    [innerRight?.position ?? cardWidth * 0.93, innerTop?.position ?? cardHeight * 0.07],
-    [innerRight?.position ?? cardWidth * 0.93, innerBottom?.position ?? cardHeight * 0.93],
-    [innerLeft?.position ?? cardWidth * 0.07, innerBottom?.position ?? cardHeight * 0.93],
+    [innerLeft?.position ?? cardWidth * 0.045, innerTop?.position ?? cardHeight * 0.045],
+    [innerRight?.position ?? cardWidth * 0.955, innerTop?.position ?? cardHeight * 0.045],
+    [innerRight?.position ?? cardWidth * 0.955, innerBottom?.position ?? cardHeight * 0.955],
+    [innerLeft?.position ?? cardWidth * 0.045, innerBottom?.position ?? cardHeight * 0.955],
   ].map(([x, y]) => project(x / cardWidth, y / cardHeight));
-  return { outer, inner, estimated: !innerLeft || !innerRight || !innerTop || !innerBottom };
+  return { outer, inner, separation, estimated: !innerLeft || !innerRight || !innerTop || !innerBottom };
 }
 
 export function detectBorders({ data, width, height }) {
   const upright = detectPortrait(data, width, height, (x, y) => y * width + x);
   const sideways = detectPortrait(data, height, width, (x, y) => x * width + width - 1 - y);
 
-  function score({ outer }) {
+  function score({ outer, separation }) {
     if (!outer.length) return 0;
     const lengths = outer.map(([x, y], i) => {
       const [nextX, nextY] = outer[(i + 1) % 4];
       return Math.hypot(nextX - x, nextY - y);
     });
     const ratio = (lengths[0] + lengths[2]) / (lengths[1] + lengths[3]);
-    return outlineArea(outer) / (1 + 2 * Math.abs(Math.log(ratio / 0.715)));
+    const weakest = Math.min(...separation);
+    const edgeWeight = 1 + Math.min(weakest, 48) / 12;
+    return outlineArea(outer) * edgeWeight / (1 + 2 * Math.abs(Math.log(ratio / 0.715)));
   }
 
-  if (score(sideways) <= score(upright)) return upright;
+  const landscape = score(sideways) > score(upright);
+  const { outer, inner, estimated } = landscape ? sideways : upright;
+  if (!landscape) return { outer, inner, estimated };
   // Map both outlines back in matching top-left, clockwise order.
   const toPhoto = (points) => [3, 0, 1, 2].map((i) => {
     const [x, y] = points[i];
     return [width - 1 - y, x];
   });
-  return { ...sideways, outer: toPhoto(sideways.outer), inner: toPhoto(sideways.inner) };
+  return { outer: toPhoto(outer), inner: toPhoto(inner), estimated };
 }
 
 export function seedBorders(width, height) {

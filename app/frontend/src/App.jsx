@@ -480,7 +480,7 @@ function startPan(event) {
 function getSellingRecommendation(grade, pricing) {
   const prices = pricing?.prices ?? [];
   if (!(grade >= 8 && pricing?.graded_prices?.length) &&
-      pricing?.finish_identified && !pricing.printing_needs_confirmation &&
+      pricing?.finish_identified && !pricing.printing_needs_confirmation && !pricing.shared_reference &&
       prices.length && prices.every(({ amount }) => amount < 5)) {
     return {
       title: "Consider a bundle or local sale",
@@ -517,7 +517,7 @@ function getSellingRecommendation(grade, pricing) {
 function GradedComparison({ pricing }) {
   const { card, graded_prices: prices = [] } = pricing;
   const query = new URLSearchParams({
-    _nkw: [card.name, card.set, card.number, "Pokemon PSA"].filter(Boolean).join(" "),
+    _nkw: [card.name, card.set, card.number, languageName(card.language), "Pokemon PSA"].filter(Boolean).join(" "),
     LH_Sold: "1",
     LH_Complete: "1",
   });
@@ -549,15 +549,33 @@ function GradedComparison({ pricing }) {
   );
 }
 
-function MarketComparison({ pricing }) {
+function languageName(code) {
+  if (!code || code === "unknown") return "";
+  if (code === "other") return "Other language";
+  return new Intl.DisplayNames(["en"], { type: "language" }).of(code);
+}
+
+function MarketComparison({ pricing, identity }) {
   if (!pricing) return null;
+  const card = pricing.card ?? {
+    name: identity?.name, set: identity?.set_name, number: identity?.collector_number,
+    language: identity?.language,
+  };
+  const cardLabel = [card.name, card.set, card.number, languageName(card.language)].filter(Boolean).join(" · ");
   const prices = pricing.prices ?? [];
   const markets = [...new Set(prices.map(({ market }) => market))];
   return (
     <div className="market-comparison">
       <h4>Raw market comparison</h4>
-      {pricing.card && <p>{[pricing.card.name, pricing.card.set, pricing.card.number].filter(Boolean).join(" · ")}</p>}
+      {cardLabel && <p>{cardLabel}</p>}
       {pricing.message && <p>{pricing.message}</p>}
+      {pricing.shared_reference && (
+        <p>
+          Your card is {languageName(card.language)}. The prices below come from the English catalog
+          and may differ from what your printing sells for.
+          {card.market_url && <> <a href={card.market_url} target="_blank" rel="noreferrer">Check Cardmarket listings</a> and filter by card language.</>}
+        </p>
+      )}
       {prices.length > 0 && (
         <>
           <ul className="market-prices">
@@ -675,7 +693,7 @@ function Result({ result, photoUrl }) {
           <h3>Selling recommendation</h3>
           <h4>{recommendation.title}</h4>
           <p>{recommendation.description}</p>
-          <MarketComparison pricing={result.pricing} />
+          <MarketComparison pricing={result.pricing} identity={result.vision.card_identity} />
         </article>
       )}
 
