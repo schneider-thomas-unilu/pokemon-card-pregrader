@@ -224,6 +224,38 @@ def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
                 result = json.loads(text)
                 defects = result["defects"]
 
+                eligibility = result["eligibility"]
+
+                if not isinstance(eligibility, dict):
+                    raise ValueError("Invalid eligibility response.")
+
+                required_eligibility_fields = {
+                    "is_pokemon_card": bool,
+                    "card_fully_visible": bool,
+                    "has_obstructive_glare": bool,
+                    "image_usable": bool,
+                    "rejection_reason": str,
+                }
+
+                for field, expected_type in required_eligibility_fields.items():
+                    value = eligibility.get(field)
+
+                    if not isinstance(value, expected_type):
+                        raise ValueError(f"Invalid eligibility field: {field}.")
+
+                if (
+                    eligibility["is_pokemon_card"]
+                    and eligibility["card_fully_visible"]
+                    and not eligibility["has_obstructive_glare"]
+                    and eligibility["image_usable"]
+                ):
+                    eligibility["rejection_reason"] = ""
+                elif not eligibility["rejection_reason"].strip():
+                    eligibility["rejection_reason"] = (
+                        "The photo is not suitable for a reliable Pokémon card review. "
+                        "Please upload a clearer photo showing the entire card."
+                    )
+
                 if not isinstance(defects, dict) or set(defects) != set(DEFECT_TYPES):
                     raise ValueError("Unexpected defect categories.")
 
@@ -479,6 +511,23 @@ async def analyze_card(
         image_bytes,
         ALLOWED_FORMATS[image_format],
     )
+
+    eligibility = vision["eligibility"]
+
+    if (
+        not eligibility["is_pokemon_card"]
+        or not eligibility["card_fully_visible"]
+        or eligibility["has_obstructive_glare"]
+        or not eligibility["image_usable"]
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "Photo rejected",
+                "retake_reasons": [eligibility["rejection_reason"]],
+            },
+        )
+
     estimated_grade = _estimate_grade(centering, vision)
     result: dict[str, Any] = {
         "estimated_grade": estimated_grade,

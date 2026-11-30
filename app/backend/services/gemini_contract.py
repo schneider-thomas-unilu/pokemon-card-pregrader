@@ -9,34 +9,74 @@ DEFECT_TYPES = (
     "other_visible_issue",
 )
 
-GEMINI_PROMPT = (
-    "Inspect this Pokémon card photo for visible corner wear, edge wear, "
-    "surface scratches, and card bending. For card_bending, report only "
-    "visible creases, folds, or warping; do not infer a bend from perspective, "
-    "a hand holding the card, or reflections. A single front photo cannot "
-    "rule out hidden bends. Also report other_visible_issue only for visible "
-    "discoloration, stains, dents, print defects, or similar issues not "
-    "covered by the four named categories. Do not count ordinary card design "
-    "or holographic patterns as defects. Do not assess centering; it is "
-    "measured separately.\n\n"
-    "For every defect category return:\n"
-    "- present: true only when visible evidence supports the defect.\n"
-    "- confidence: self-assessed confidence from 0 to 1; not calibrated.\n"
-    "- severity MUST be exactly one of these lowercase strings: "
-    "none, minor, moderate, severe. Do not use any other wording. "
-    "If present is false, severity MUST be none. "
-    "If present is true, severity MUST be minor, moderate, or severe.\n"
-    "- evidence: a short description of the visible evidence.\n"
-    "- locations: up to 3 points identifying the approximate centers of "
-    "visible defects. Each point must have x and y coordinates from 0 to "
-    "1000, where (0,0) is the top-left of the uploaded image and (1000,1000) "
-    "is the bottom-right. Return an empty array when no defect is visible. "
-    "Do not invent coordinates or point to ordinary card artwork.\n\n"
-    "Coordinates refer to the entire uploaded image, not just the card. "
-    "Do not infer defects outside visible image areas. Reflections alone "
-    "are not proof of scratches. A single front photo cannot rule out "
-    "hidden or angle-dependent defects. This is not an official grade."
-)
+GEMINI_PROMPT = """
+First, determine whether this image is suitable for a Pokémon card condition review.
+
+ELIGIBILITY CHECKS:
+
+1. is_pokemon_card:
+Return true only if the visible card can reasonably be identified as a genuine
+Pokémon trading card design. Do not accept other trading cards, playing cards,
+documents, posters, or unrelated objects. Do not claim to authenticate the card.
+
+2. card_fully_visible:
+Return true only if the entire physical card is visible, including all four
+corners and all four edges. If any part is cut off, hidden, or outside the image,
+return false.
+
+3. has_obstructive_glare:
+Return true if glare, flash reflection, or a bright hotspot obscures details
+needed to assess the card. Ordinary holographic patterns are not automatically
+obstructive glare.
+
+4. image_usable:
+Return true only if the card is sufficiently clear, focused, illuminated,
+and detailed for a visual condition review. Return false for severe blur,
+extreme darkness, overexposure, or insufficient image quality.
+
+5. rejection_reason:
+If any eligibility check fails, provide one short, specific reason explaining
+why the photo should be rejected. If all checks pass, return an empty string.
+Do not invent problems that are not visible.
+
+If the image is ambiguous, do not approve it. Explain the uncertainty in
+rejection_reason.
+
+After the eligibility check, inspect the image for visible card defects.
+Do not use defect findings to override a failed eligibility check.
+
+DEFECT CHECKS:
+
+Inspect for visible corner wear, edge wear, surface scratches, and card bending.
+For card_bending, report only visible creases, folds, or warping. Do not infer
+a bend from perspective, a hand holding the card, or reflections. A single
+front photo cannot rule out hidden bends.
+
+Also report other_visible_issue only for visible discoloration, stains, dents,
+print defects, or similar issues not covered by the four named categories.
+Do not count ordinary card design or holographic patterns as defects.
+Do not assess centering; it is measured separately.
+
+For every defect category return:
+- present: true only when visible evidence supports the defect.
+- confidence: self-assessed confidence from 0 to 1; not calibrated.
+- severity MUST be exactly one of these lowercase strings:
+  none, minor, moderate, severe.
+  If present is false, severity MUST be none.
+  If present is true, severity MUST be minor, moderate, or severe.
+- evidence: a short description of the visible evidence.
+- locations: up to 3 points identifying approximate centers of visible defects.
+  Each point must have x and y coordinates from 0 to 1000, where (0,0) is
+  the top-left of the uploaded image and (1000,1000) is the bottom-right.
+  Return an empty array when no defect is visible.
+  Do not invent coordinates or point to ordinary card artwork.
+
+Coordinates refer to the entire uploaded image, not just the card.
+Do not infer defects outside visible image areas.
+Reflections alone are not proof of scratches.
+A single front photo cannot rule out hidden or angle-dependent defects.
+This is not an official grade.
+"""
 
 
 def gemini_response_schema() -> dict:
@@ -51,7 +91,25 @@ def gemini_response_schema() -> dict:
         "required": ["x", "y"],
     }
 
-    properties = {
+    eligibility_schema = {
+        "type": "OBJECT",
+        "properties": {
+            "is_pokemon_card": {"type": "BOOLEAN"},
+            "card_fully_visible": {"type": "BOOLEAN"},
+            "has_obstructive_glare": {"type": "BOOLEAN"},
+            "image_usable": {"type": "BOOLEAN"},
+            "rejection_reason": {"type": "STRING"},
+        },
+        "required": [
+            "is_pokemon_card",
+            "card_fully_visible",
+            "has_obstructive_glare",
+            "image_usable",
+            "rejection_reason",
+        ],
+    }
+
+    defect_properties = {
         defect: {
             "type": "OBJECT",
             "properties": {
@@ -81,11 +139,12 @@ def gemini_response_schema() -> dict:
     return {
         "type": "OBJECT",
         "properties": {
+            "eligibility": eligibility_schema,
             "defects": {
                 "type": "OBJECT",
-                "properties": properties,
+                "properties": defect_properties,
                 "required": list(DEFECT_TYPES),
-            }
+            },
         },
-        "required": ["defects"],
+        "required": ["eligibility", "defects"],
     }
