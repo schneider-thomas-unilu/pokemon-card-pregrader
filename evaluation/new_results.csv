@@ -9,4 +9,13 @@ image_id,ai_grading,review_status,corner_wear,edge_wear,surface_scratches,card_b
 8,Visible paint chipping and wear on the top-left and bottom-left corners./Paint application along the edges shows unevenness and potential wear./The card has been heavily altered with hand-painted artwork covering the original surface.,Passed,Possible (90%),Possible (80%),Not seen (70%),Not seen (70%),Possible (100%)
 9,No possible defects were reported by the AI.,Passed,Not seen (90%),Not seen (85%),Not seen (80%),Not seen (90%),Not seen (90%)
 10,No possible defects were reported by the AI.,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
-
+11,Couldn’t complete the review Photo did not pass the basic quality check. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
+12,
+13,
+14,
+15,Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners.
+16,
+17,Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
+18,
+19,Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
+20,
