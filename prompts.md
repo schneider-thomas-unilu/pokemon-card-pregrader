@@ -41,3 +41,8 @@
     I added an api key for this website for pokemon card pricing, in the sugegstions add the price comparision with the suggestion if you should sell it and where
 26. the pricing comparison doesnt seem to work right now, also do both us and eu markets, for eu market just remove the pk\_ prefix from the api key
 27. can you create a commit message and push to the branch
+28. Gemini rejected the request: model=gemini-3.8-flash status=400\
+    \
+    INFO:     172.19.0.3:35876 - "POST /api/analyze HTTP/1.0" 502 Bad Gateway
+
+    I get this error

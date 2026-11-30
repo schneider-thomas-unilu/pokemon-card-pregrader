@@ -144,6 +144,7 @@ def gemini_response_schema() -> dict:
     return {
         "type": "OBJECT",
         "properties": {
+            "eligibility": eligibility_schema,
             "card_identity": {
                 "type": "OBJECT",
                 "properties": {
