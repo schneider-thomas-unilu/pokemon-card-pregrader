@@ -1,0 +1,12 @@
+image_id,ai_grading,review_status,corner_wear,edge_wear,surface_scratches,card_bending,other_visible_issue
+1,Visible whitening on the top-left corner,Passed,Possible (95%),Not seen (80%),Not seen (70%),Not seen (90%),Not seen (80%)
+2,No possible defects were reported by the AI,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
+3,No possible defects were reported by the AI,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
+4,A clear vertical crease is visible running down the right side of the card,Passed,Not seen (90%), Not seen(90%),Not seen (80%),Possible (95%),Not seen (90%)
+5,A prominent horizontal crease is visible across the middle of the card extending from the left edge through the text area, Passed,Not seen (90%),Not seen (90%),Not seen (80%),Possible (100%),Not seen (90%)
+6,No possible defects were reported by the AI, Passed,Not seen (95%),Not seen (90%),Not seen (90%),Not seen (95%),Not seen (90%)
+7,Visible whitening on the top-left and bottom-left corners./Minor edge whitening along the left side./Large horizontal crease running across the middle of the card., Passed,Possible (90%),Possible (80%),Not seen (70%),Possible (100%),Not seen (90%)
+8,Visible paint chipping and wear on the top-left and bottom-left corners./Paint application along the edges shows unevenness and potential wear./The card has been heavily altered with hand-painted artwork covering the original surface.,Passed,Possible (90%),Possible (80%),Not seen (70%),Not seen (70%),Possible (100%)
+9,No possible defects were reported by the AI.,Passed,Not seen (90%),Not seen (85%),Not seen (80%),Not seen (90%),Not seen (90%)
+10,No possible defects were reported by the AI.,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
+
