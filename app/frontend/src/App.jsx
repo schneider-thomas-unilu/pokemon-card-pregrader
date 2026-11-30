@@ -40,7 +40,7 @@ export default function App() {
   const [outer, setOuter] = useState([]);
   const [innerCorners, setInnerCorners] = useState([]);
   const [activeLandmark, setActiveLandmark] = useState("outer");
-  const [includeAi, setIncludeAi] = useState(false);
+  const includeAi = true;
   const [confirmed, setConfirmed] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState("");
@@ -272,7 +272,10 @@ function startPan(event) {
       return setError("Mark all four corners of the inner printed border.");
     }
     if (!confirmed) return setError("Confirm that the full card is visible and the photo is yours to analyze.");
-    if (includeAi && !window.confirm("The card photo will be sent to the configured vision provider for analysis. Continue?")) {
+    if (!window.confirm(
+      "AI condition analysis is required to build your card review. " +
+      "Your card photo will be sent to Google Gemini for analysis. Continue?"
+    )) {
       return;
     }
 
@@ -280,7 +283,6 @@ function startPan(event) {
     data.append("image_file", file);
     data.append("card_corners", JSON.stringify(outer));
     data.append("inner_corners", JSON.stringify(innerCorners));
-    data.append("include_ai", String(includeAi));
 
     setBusy(true);
     try {
@@ -326,6 +328,12 @@ function startPan(event) {
       if (!body || typeof body !== "object") {
         throw new Error("The analysis service returned an empty response. Please try again.");
       }
+      if (!body.vision) {
+        throw new Error(
+          "The AI condition review was not returned. Please try again later."
+        );
+      }
+
       setResult(body);
     } catch (requestError) {
       setError(
@@ -440,18 +448,23 @@ function startPan(event) {
 
         <aside className="side-column">
           <section className="panel review-method-panel">
-              <p className="panel-copy">The report explains the photo checks and anything the optional condition review can see.</p>
+              <p className="panel-copy">
+                Your card review combines photo-quality checks, centering analysis
+                and AI-powered observations of visible card condition.
+              </p>
             <div className="method-list">
               <div><span aria-hidden="true">•</span><p><strong>Photo quality</strong><small>Basic size, lighting and focus checks.</small></p></div>
               <div><span aria-hidden="true">•</span><p><strong>Card outline</strong><small>Your outside corners mark the card’s visible boundary.</small></p></div>
               <div><span aria-hidden="true">•</span><p><strong>Centering</strong><small>Outside and inner-border corners estimate opposing margins.</small></p></div>
-              <div><span aria-hidden="true">•</span><p><strong>Visible condition</strong><small>Optional observations with evidence and uncertainty.</small></p></div>
+              <div><span aria-hidden="true">•</span><p><strong>Visible condition</strong><small>AI observations of visible condition, with evidence and uncertainty.</small></p></div>
             </div>
-            <label className="ai-toggle">
-              <input type="checkbox" checked={includeAi} onChange={(event) => setIncludeAi(event.target.checked)} />
-              <span><strong>Include a photo condition review</strong><small>Your photo is sent to Gemini only if you select this and confirm.</small></span>
-              <span className="toggle-indicator" />
-            </label>
+              <div className="ai-review-info">
+                <strong>AI condition review included</strong>
+                <small>
+                  Every card review includes AI observations of visible corner wear,
+                  edge wear, surface scratches, bending and other visible issues.
+                </small>
+              </div>
             <button type="submit" className="analyze-button" disabled={busy || !file}>
               {busy ? "Building your review…" : "Build my card review"} <span>↗</span>
             </button>

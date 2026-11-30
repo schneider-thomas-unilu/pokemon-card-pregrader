@@ -164,7 +164,6 @@ async def analyze_card(
     image_file: Annotated[UploadFile, File()],
     card_corners: Annotated[str, Form()],
     inner_corners: Annotated[str, Form()],
-    include_ai: Annotated[bool, Form()] = False,
 ) -> dict[str, Any]:
     image_bytes = await image_file.read(MAX_UPLOAD_BYTES + 1)
     if len(image_bytes) > MAX_UPLOAD_BYTES:
@@ -203,12 +202,10 @@ async def analyze_card(
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
-    vision = (
-        await run_in_threadpool(
-            _analyze_with_gemini, image_bytes, ALLOWED_FORMATS[image_format]
-        )
-        if include_ai
-        else None
+    vision = await run_in_threadpool(
+        _analyze_with_gemini,
+        image_bytes,
+        ALLOWED_FORMATS[image_format],
     )
     result: dict[str, Any] = {
         "photo": {"width": image.width, "height": image.height, "quality": "passed_basic_checks"},
@@ -250,17 +247,13 @@ async def analyze_card(
             {
                 "factor": "Visible condition",
                 "explanation": (
-                    "When enabled, Gemini reviews this photo for possible visible "
-                    "wear and reports evidence with model-reported confidence. "
+                    "Gemini reviews this photo for possible visible wear and "
+                    "reports evidence with model-reported confidence. "
                     "This confidence is not calibrated."
-                    if vision
-                    else "AI analysis was not requested. No surface, corner, or edge condition assessment was performed."
                 ),
                 "result": (
                     f"{sum(item['present'] for item in vision['defects'].values())} possible "
                     "visible issue categories noted; see findings above."
-                    if vision
-                    else "Not assessed."
                 ),
             },
         ],
@@ -268,9 +261,9 @@ async def analyze_card(
             "No numerical grade is assigned. This MVP has no calibrated grading "
             "model or validated thresholds to turn a single photo into a reliable "
             "professional grade. Centering ratios are manual photo measurements, "
-            "not a professional grade or an assessment of other card condition. "
-            "The photo checks, centering estimate, and optional visible-condition "
-            "observations above are the evidence available for this review."
+            "not a professional grade. The photo checks, centering estimate, "
+            "and AI-powered visible-condition observations above are the evidence "
+            "available for this review."
         ),
         "limitations": [
             "This is a preliminary photo-based aid, not an official grade or authentication.",
