@@ -85,14 +85,3 @@ Tier 3 Business Tier:
    * Multi-user accounts / team access
    * Advanced export options (CSV/Excel inventory tracking for tax and bookkeeping)
    * Priority customer support & feature requests
-
-
-## M4 baseline: reference label decisions (30 Nov 2026)
-
-- Source: experiment/reference_defects.csv (M2), unchanged. Copied to evaluation/reference_defects.csv.
-- Cards 1 and 3: M2 labels kept as they are.
-- Card 8: surface_scratch changed from true to false. The surface is hand-painted, so the marks are paint. Recorded as other_visible_issue = true (unchanged).
-- Card 14 (Darkrai): tape present. Recorded as other_visible_issue = true.
-- Card 18 (Kunstrad): glare present. Scored as a photo-check case, not a defect.
-- Cards 11, 15, 17, 19: scored as photo-check cases only (blur, half-framed, no card, no card). No defect rows.
-- Card 20: pending.
