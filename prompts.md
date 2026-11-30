@@ -46,3 +46,7 @@
     INFO:     172.19.0.3:35876 - "POST /api/analyze HTTP/1.0" 502 Bad Gateway
 
     I get this error
+29. for the price comparison, please also add graded prices
+30. can you make the corner detection more accurate, as it has diffiulties right now for low contrast background images, also make corner selection always selct corners, so that users only have to drag and drop them
+31. if a card is horizontal, the corner detection fails miserably
+32. add a commmit message and push

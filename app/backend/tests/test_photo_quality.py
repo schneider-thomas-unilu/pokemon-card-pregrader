@@ -7,6 +7,15 @@ from app.backend.services.photo_quality import detail_problem, has_pixel_grid, h
 
 
 class PhotoQualityTests(unittest.TestCase):
+    def test_outline_accepts_faint_edges_with_consistent_direction(self):
+        photo = Image.new("RGB", (580, 740), (185, 185, 185))
+        corners = ((100, 100), (480, 100), (480, 640), (100, 640))
+        draw = ImageDraw.Draw(photo)
+        draw.rectangle((100, 100, 480, 640), fill=(192, 192, 192))
+        self.assertTrue(has_visible_outline(photo, corners))
+        draw.rectangle((70, 260, 145, 460), fill=(185, 185, 185))
+        self.assertFalse(has_visible_outline(photo, corners))
+
     def test_pixel_grid_detects_upscaled_pixels_but_not_printed_lines(self):
         rng = random.Random(42)
         small = Image.new("L", (80, 100))

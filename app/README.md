@@ -146,6 +146,8 @@ Open:
 
 To use Gemini, configure `GEMINI_API_KEY` in the environment before starting the backend.
 
+Set `GRADED_PRICING_API_KEY` in `app/.env` to enable graded sold-price medians in the selling recommendation. Use a [Pokémon Price Tracker API key](https://www.pokemonpricetracker.com/api-reference). The backend sends the matched TCGplayer product ID for the lookup. The comparison also links to sold listings when a catalog card is matched.
+
 ## MVP scope and limitations
 
 - Supports JPEG, PNG, and WebP uploads, with a default 10 MB upload limit.

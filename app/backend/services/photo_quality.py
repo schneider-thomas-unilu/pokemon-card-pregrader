@@ -26,7 +26,7 @@ def has_visible_outline(image: Image.Image, corners: tuple[tuple[float, float], 
                 min(preview.height - 1, max(0, round(py))),
             ]
 
-        supported = []
+        transitions = []
         for index in range(24):
             t = (index + 1) / 25
             px, py = x + t * (end_x - x), y + t * (end_y - y)
@@ -34,12 +34,22 @@ def has_visible_outline(image: Image.Image, corners: tuple[tuple[float, float], 
                 sample(px + offset * nx, py + offset * ny)
                 for offset in range(-tolerance - 2, tolerance + 3)
             ]
-            supported.append(any(
-                max(abs(a - b) for a, b in zip(before, after)) >= 15
+            transitions.append(max((
+                b - a
                 for before, after in zip(profile, profile[4:])
-            ))
-        if sum(supported) < 14 or any(
-            sum(supported[start:start + 6]) < 2 for start in range(0, 24, 6)
+                for a, b in zip(before, after)
+            ), key=abs))
+
+        def covers_side(supported, minimum, per_section):
+            return sum(supported) >= minimum and all(
+                sum(supported[start:start + 6]) >= per_section for start in range(0, 24, 6)
+            )
+
+        strong = covers_side([abs(change) >= 15 for change in transitions], 14, 2)
+        # Faint edges need more continuous evidence in one direction.
+        if not strong and not any(
+            covers_side([direction * change >= 5 for change in transitions], 19, 4)
+            for direction in (1, -1)
         ):
             return False
     return True

@@ -30,7 +30,6 @@ export default function App() {
     setView(next);
   }
     const imageRef = useRef(null);
-  const justDragged = useRef(false);
   const uploadInput = useRef(null);
   const cameraVideo = useRef(null);
   const cameraStream = useRef(null);
@@ -40,7 +39,7 @@ export default function App() {
   const [imageSize, setImageSize] = useState(null);
   const [outer, setOuter] = useState([]);
   const [innerCorners, setInnerCorners] = useState([]);
-  const [activeLandmark, setActiveLandmark] = useState("outer");
+  const [estimatedCorners, setEstimatedCorners] = useState(false);
   const includeAi = true;
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState("");
@@ -66,7 +65,7 @@ export default function App() {
     setImageSize(null);
     setOuter([]);
     setInnerCorners([]);
-    setActiveLandmark("outer");
+    setEstimatedCorners(false);
     setResult(null);
     setError("");
     applyView({ zoom: 1, x: 0, y: 0 });
@@ -81,10 +80,15 @@ export default function App() {
   function preparePhoto(event) {
     const image = event.currentTarget;
     setImageSize({ width: image.naturalWidth, height: image.naturalHeight });
-    const { outer: detectedOuter, inner: detectedInner } = detectImageBorders(image);
+    placeCorners(image);
+  }
+
+  function placeCorners(image) {
+    const { outer: detectedOuter, inner: detectedInner, estimated } = detectImageBorders(image);
     setOuter(detectedOuter);
     setInnerCorners(detectedInner);
-    setActiveLandmark(detectedOuter.length === 4 ? "inner" : "outer");
+    setEstimatedCorners(estimated);
+    setResult(null);
   }
 
   function closeCamera() {
@@ -172,31 +176,6 @@ export default function App() {
     }, "image/jpeg", 0.92);
   }
 
-  function selectLandmark(event) {
-    if (justDragged.current) return;
-    const activePoints = activeLandmark === "outer" ? outer : innerCorners;
-    if (!previewUrl || activePoints.length >= 4) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const naturalWidth = event.currentTarget.naturalWidth;
-    const naturalHeight = event.currentTarget.naturalHeight;
-    if (!naturalWidth || !naturalHeight) return;
-    const x = ((event.clientX - bounds.left) / bounds.width) * naturalWidth;
-    const y = ((event.clientY - bounds.top) / bounds.height) * naturalHeight;
-    const point = [Number(x.toFixed(2)), Number(y.toFixed(2))];
-    if (activeLandmark === "outer") {
-      const nextOuter = [...outer, point];
-      setOuter(nextOuter);
-      if (nextOuter.length === 4) {
-        setInnerCorners(detectImageBorders(event.currentTarget, nextOuter).inner);
-        setActiveLandmark("inner");
-      }
-    } else {
-      setInnerCorners((points) => [...points, point]);
-    }
-    setResult(null);
-    setError("");
-  }
-
   function pointFromEvent(event) {
   const image = imageRef.current;
   if (!image?.naturalWidth) return null;
@@ -226,7 +205,6 @@ function startDrag(event) {
   if (!best) return;
 
   event.preventDefault();
-  justDragged.current = true;
 
   const move = (moveEvent) => {
     const point = pointFromEvent(moveEvent);
@@ -240,7 +218,6 @@ function startDrag(event) {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", end);
     window.removeEventListener("pointercancel", end);
-    setTimeout(() => { justDragged.current = false; }, 50);
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", end);
@@ -251,14 +228,12 @@ function startPan(event) {
   event.preventDefault();
   const frame = frameRef.current;
   if (!frame) return;
-  justDragged.current = true;
   const start = { px: event.clientX, py: event.clientY, ...viewRef.current };
   const move = (e) => applyView(clampView({ zoom: start.zoom, x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py }, frame));
   const end = () => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", end);
     window.removeEventListener("pointercancel", end);
-    setTimeout(() => { justDragged.current = false; }, 50);
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", end);
@@ -266,10 +241,7 @@ function startPan(event) {
 }
 
   function resetActivePoints() {
-    setOuter([]);
-    setInnerCorners([]);
-    setActiveLandmark("outer");
-    setResult(null);
+    if (imageRef.current?.naturalWidth) placeCorners(imageRef.current);
   }
 
   async function submit(event) {
@@ -380,7 +352,7 @@ function startPan(event) {
                   setImageSize(null);
                   setOuter([]);
                   setInnerCorners([]);
-                  setActiveLandmark("outer");
+                  setEstimatedCorners(false);
                   setResult(null);
                   setError("");
                   applyView({ zoom: 1, x: 0, y: 0 });
@@ -408,7 +380,7 @@ function startPan(event) {
                 ref={frameRef}
                 style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`, "--zoom": view.zoom }}
               >
-                <img key={previewUrl} ref={imageRef} onPointerDown={startDrag} onDragStart={(e) => e.preventDefault()} src={previewUrl} alt="Uploaded card with editable border corners" onClick={selectLandmark} onLoad={preparePhoto} />
+                <img key={previewUrl} ref={imageRef} onPointerDown={startDrag} onDragStart={(e) => e.preventDefault()} src={previewUrl} alt="Uploaded card with editable border corners" onLoad={preparePhoto} />
                 <div className="image-overlay">
                   {(outerPath || innerPath) && (
                     <svg className="image-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -429,18 +401,14 @@ function startPan(event) {
                 <div><strong>Review the card borders</strong></div>
               </div>
               <div className="mark-actions">
-                <button type="button" className={`mark-tab outer-tab${activeLandmark === "outer" ? " active" : ""}`} onClick={() => setActiveLandmark("outer")}>Outside corners ({outer.length}/4)</button>
-                <button type="button" className={`mark-tab inner-tab${activeLandmark === "inner" ? " active" : ""}`} onClick={() => setActiveLandmark("inner")} disabled={outer.length !== 4}>Inner printed border ({innerCorners.length}/4)</button>
-                <button type="button" className="text-button" onClick={resetActivePoints}>Reset points</button>
+                <span className="mark-tab outer-tab">Outside corners</span>
+                <span className="mark-tab inner-tab">Inner printed border</span>
+                <button type="button" className="text-button" onClick={resetActivePoints} disabled={!imageSize}>Reset corners</button>
               </div>
               <p className="next-point">
-                {outer.length === 4 && innerCorners.length === 4
-                  ? "Drag any corner to adjust the outlines, then build your card review."
-                  : activeLandmark === "outer"
-                  ? outer.length < 4
-                    ? "Tap the outside corners, starting at the top-left and moving clockwise."
-                    : "Outside corners are marked. Select the inner printed border to continue."
-                  : "Tap the inner border corners, starting at the top-left and moving clockwise."}
+                {estimatedCorners
+                  ? "Some corners are estimates. Drag them onto the card borders before building your review."
+                  : "Drag any corner to adjust the outlines before building your review."}
               </p>
             </div>
           )}
@@ -511,7 +479,8 @@ function startPan(event) {
 
 function getSellingRecommendation(grade, pricing) {
   const prices = pricing?.prices ?? [];
-  if (pricing?.finish_identified && !pricing.printing_needs_confirmation &&
+  if (!(grade >= 8 && pricing?.graded_prices?.length) &&
+      pricing?.finish_identified && !pricing.printing_needs_confirmation &&
       prices.length && prices.every(({ amount }) => amount < 5)) {
     return {
       title: "Consider a bundle or local sale",
@@ -543,6 +512,41 @@ function getSellingRecommendation(grade, pricing) {
       "The estimated grade is below 5. Finding a buyer may be difficult, unless the card is rare or in demand.",
     category: "low",
   };
+}
+
+function GradedComparison({ pricing }) {
+  const { card, graded_prices: prices = [] } = pricing;
+  const query = new URLSearchParams({
+    _nkw: [card.name, card.set, card.number, "Pokemon PSA"].filter(Boolean).join(" "),
+    LH_Sold: "1",
+    LH_Complete: "1",
+  });
+  const usd = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", currencyDisplay: "code" });
+  return (
+    <div className="market-comparison">
+      <h4>Graded sold prices</h4>
+      {prices.length ? (
+        <>
+          <ul className="market-prices">
+            {prices.map(({ grader, grade, amount, sales_count: count }) => (
+              <li key={`${grader}-${grade}`}>
+                <span>{grader} {grade}<small>Median of {count} {count === 1 ? "sale" : "sales"}</small></span>
+                <strong>{usd.format(amount)}</strong>
+              </li>
+            ))}
+          </ul>
+          <p>Source: Pokémon Price Tracker. These sales are for professionally graded copies.</p>
+        </>
+      ) : <p>No graded price quote is available for this printing.</p>}
+      <p>
+        Check sold listings on{" "}
+        <a href={`https://www.ebay.com/sch/i.html?${query}`} target="_blank" rel="noreferrer">eBay US</a>
+        {" and "}
+        <a href={`https://www.ebay.de/sch/i.html?${query}`} target="_blank" rel="noreferrer">eBay Germany</a>.
+        Verify the printing and grade before comparing prices.
+      </p>
+    </div>
+  );
 }
 
 function MarketComparison({ pricing }) {
@@ -586,6 +590,7 @@ function MarketComparison({ pricing }) {
           .filter((label) => !markets.some((market) => label.startsWith(market)))
           .join(" and ")} {markets.length ? "has" : "have"} no price for the selected finish.</p>
       )}
+      {pricing.card && <GradedComparison pricing={pricing} />}
     </div>
   );
 }

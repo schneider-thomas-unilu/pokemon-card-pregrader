@@ -66,7 +66,7 @@ def _quality_gate(
     image: Image.Image, corners: tuple[tuple[float, float], ...] | None = None
 ) -> list[str]:
     reasons = []
-    if image.width < 300 or image.height < 400:
+    if min(image.size) < 300 or max(image.size) < 400:
         reasons.append("Use a higher-resolution photo (at least 300 × 400 pixels).")
 
     if corners:

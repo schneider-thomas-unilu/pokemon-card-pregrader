@@ -1,6 +1,6 @@
 // Search for a continuous contrast transition along a card side. The slope
 // range accommodates moderately tilted photos, and the samples avoid corners.
-function findSides(contrast, extent, length, far) {
+function findSides(contrast, extent, length, far, minimumContrast) {
   const min = Math.max(2, Math.ceil(extent * 0.01));
   const max = Math.floor(extent * 0.55);
   const candidates = [];
@@ -11,9 +11,9 @@ function findSides(contrast, extent, length, far) {
       let support = 0;
       for (let index = 0; index < 32; index += 1) {
         const offset = (index / 31 - 0.5) * length * 0.52;
-        const difference = contrast(position + slope * offset, length / 2 + offset);
-        strength += Math.min(difference, 70);
-        support += Number(difference >= 12);
+        const difference = Math.abs(contrast(position + slope * offset, length / 2 + offset));
+        strength += Math.min(difference, minimumContrast === 12 ? 70 : 14);
+        support += Number(difference >= minimumContrast);
       }
       if (support < 13) continue;
       const score = strength / 32 + support - (distance / extent) * 55;
@@ -65,7 +65,14 @@ function projectCard([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
   };
 }
 
-function findOutline(width, height, sideSets, contrast) {
+function outlineArea(corners) {
+  return corners.reduce((sum, [x, y], index) => {
+    const [nx, ny] = corners[(index + 1) % 4];
+    return sum + x * ny - y * nx;
+  }, 0) / 2;
+}
+
+function findOutline(width, height, sideSets, contrast, minimumContrast) {
   const length = ([x, y], [a, b]) => Math.hypot(x - a, y - b);
   let best = null;
   for (const left of sideSets[0]) for (const right of sideSets[1]) {
@@ -77,14 +84,14 @@ function findOutline(width, height, sideSets, contrast) {
         intersect(right, bottom, width, height), intersect(left, bottom, width, height),
       ];
       if (corners.some(([x, y]) => x < 2 || x > width - 3 || y < 2 || y > height - 3)) continue;
+      if (minimumContrast !== 12 && corners.some(([x, y]) =>
+        Math.min(x, y, width - x, height - y) < Math.min(width, height) * 0.015
+      )) continue;
       const edges = corners.map((point, index) => length(point, corners[(index + 1) % 4]));
       const ratio = (edges[0] + edges[2]) / (edges[1] + edges[3]);
       if (ratio < 0.49 || ratio > 1.06 || Math.abs(left.slope - right.slope) > 0.36
           || Math.abs(top.slope - bottom.slope) > 0.65) continue;
-      const area = corners.reduce((sum, [x, y], index) => {
-        const [nx, ny] = corners[(index + 1) % 4];
-        return sum + x * ny - y * nx;
-      }, 0) / (2 * width * height);
+      const area = outlineArea(corners) / (width * height);
       if (area < 0.09) continue;
 
       let total = 0;
@@ -94,18 +101,24 @@ function findOutline(width, height, sideSets, contrast) {
         const [nx, ny] = corners[(side + 1) % 4];
         let score = 0;
         let support = 0;
+        let direction = 0;
         for (let index = 0; index < 16; index += 1) {
           const t = 0.07 + index * 0.86 / 15;
           const px = x + (nx - x) * t;
           const py = y + (ny - y) * t;
           const edge = side % 2 ? contrast[0](px, py) : contrast[1](py, px);
-          score += Math.min(edge, 45);
-          support += Number(edge >= 12);
+          const magnitude = Math.abs(edge);
+          score += Math.min(magnitude, minimumContrast === 12 ? 45 : 14);
+          if (magnitude >= minimumContrast) {
+            support += 1;
+            direction += Math.sign(edge);
+          }
         }
+        if (minimumContrast !== 12 && (support + Math.abs(direction)) / 2 < 11) support = 0;
         weakest = Math.min(weakest, support);
         total += score / 16 + support;
       }
-      if (weakest < 7) continue;
+      if (weakest < (minimumContrast === 12 ? 7 : 12)) continue;
       const score = total + 190 * area - 60 * Math.abs(Math.log(ratio / 0.715));
       if (!best || score > best.score) best = { corners, score };
     }
@@ -126,7 +139,7 @@ function findPrintedEdge(offset, extent, length, distance, pixel, difference) {
       const after = pixel(offset + distance * (depth + 1), along);
       const edge = difference(before, after);
       strength += Math.min(edge, 65);
-      support += Number(edge >= 12);
+      support += Number(edge >= 8);
       stableRim += Number(difference(rim, before) < 17);
     }
     if (support < 15 || stableRim < 23) continue;
@@ -136,14 +149,14 @@ function findPrintedEdge(offset, extent, length, distance, pixel, difference) {
   return best;
 }
 
-export function detectBorders({ data, width, height }, markedOuter = null) {
+function detectPortrait(data, width, height, index) {
   const empty = { outer: [], inner: [] };
   if (Math.min(width, height) < 32) return empty;
 
   function pixel(x, y) {
     x = Math.round(x);
     y = Math.round(y);
-    return x >= 0 && x < width && y >= 0 && y < height ? (y * width + x) * 4 : -1;
+    return x >= 0 && x < width && y >= 0 && y < height ? index(x, y) * 4 : -1;
   }
   function difference(first, second) {
     if (first < 0 || second < 0) return 0;
@@ -156,10 +169,45 @@ export function detectBorders({ data, width, height }, markedOuter = null) {
 
   const acrossX = (x, y) => difference(pixel(x - 2, y), pixel(x + 2, y));
   const acrossY = (y, x) => difference(pixel(x, y - 2), pixel(x, y + 2));
-  const outer = markedOuter ?? findOutline(width, height, [
-    findSides(acrossX, width, height, false), findSides(acrossX, width, height, true),
-    findSides(acrossY, height, width, false), findSides(acrossY, height, width, true),
-  ], [acrossX, acrossY]);
+  function search(xContrast, yContrast, threshold) {
+    return findOutline(width, height, [
+      findSides(xContrast, width, height, false, threshold), findSides(xContrast, width, height, true, threshold),
+      findSides(yContrast, height, width, false, threshold), findSides(yContrast, height, width, true, threshold),
+    ], [xContrast, yContrast], threshold);
+  }
+  const strong = search(acrossX, acrossY, 12);
+  // Use the median signed transition across adjacent scan lines to retain
+  // faint edges while suppressing isolated changes in background texture.
+  const smooth = (contrast) => (position, along) => {
+    const a = contrast(position, along - 1);
+    const b = contrast(position, along);
+    const c = contrast(position, along + 1);
+    return a + b + c - Math.max(a, b, c) - Math.min(a, b, c);
+  };
+  function signedDifference(first, second) {
+    if (first < 0 || second < 0) return 0;
+    // Keep the direction of the strongest color transition. Background
+    // texture tends to alternate directions even when its contrast is high.
+    let strongest = 0;
+    for (let channel = 0; channel < 3; channel += 1) {
+      const change = data[second + channel] - data[first + channel];
+      if (Math.abs(change) > Math.abs(strongest)) strongest = change;
+    }
+    return strongest;
+  }
+  const weak = search(
+    smooth((x, y) => signedDifference(pixel(x - 2, y), pixel(x + 2, y))),
+    smooth((y, x) => signedDifference(pixel(x, y - 2), pixel(x, y + 2))),
+    5,
+  );
+  const enclosesStrong = weak.length && strong.every(([x, y]) =>
+    weak.every(([ax, ay], index) => {
+      const [bx, by] = weak[(index + 1) % 4];
+      return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= -5 * Math.hypot(bx - ax, by - ay);
+    })
+  );
+  const outer = !strong.length || (enclosesStrong && outlineArea(weak) > 1.15 * outlineArea(strong))
+    ? weak : strong;
   if (!outer.length) return empty;
   const project = projectCard(outer);
   if (!project) return empty;
@@ -175,42 +223,71 @@ export function detectBorders({ data, width, height }, markedOuter = null) {
       details += Number(difference(cardPixel(x, y), cardPixel(x + 3, y + 3)) >= 15);
     }
   }
-  if (!markedOuter && details < 20) return empty;
+  if (details < 20) return empty;
 
   const swap = (y, x) => cardPixel(x, y);
   const innerLeft = findPrintedEdge(0, cardWidth, cardHeight, 1, cardPixel, difference);
   const innerRight = findPrintedEdge(cardWidth, cardWidth, cardHeight, -1, cardPixel, difference);
   const innerTop = findPrintedEdge(0, cardHeight, cardWidth, 1, swap, difference);
   const innerBottom = findPrintedEdge(cardHeight, cardHeight, cardWidth, -1, swap, difference);
-  if (!innerLeft || !innerRight || !innerTop || !innerBottom) return { outer, inner: [] };
-
   const inner = [
-    [innerLeft.position, innerTop.position],
-    [innerRight.position, innerTop.position],
-    [innerRight.position, innerBottom.position],
-    [innerLeft.position, innerBottom.position],
+    [innerLeft?.position ?? cardWidth * 0.07, innerTop?.position ?? cardHeight * 0.07],
+    [innerRight?.position ?? cardWidth * 0.93, innerTop?.position ?? cardHeight * 0.07],
+    [innerRight?.position ?? cardWidth * 0.93, innerBottom?.position ?? cardHeight * 0.93],
+    [innerLeft?.position ?? cardWidth * 0.07, innerBottom?.position ?? cardHeight * 0.93],
   ].map(([x, y]) => project(x / cardWidth, y / cardHeight));
-  return { outer, inner };
+  return { outer, inner, estimated: !innerLeft || !innerRight || !innerTop || !innerBottom };
 }
 
-export function detectImageBorders(image, markedOuter = null) {
+export function detectBorders({ data, width, height }) {
+  const upright = detectPortrait(data, width, height, (x, y) => y * width + x);
+  const sideways = detectPortrait(data, height, width, (x, y) => x * width + width - 1 - y);
+
+  function score({ outer }) {
+    if (!outer.length) return 0;
+    const lengths = outer.map(([x, y], i) => {
+      const [nextX, nextY] = outer[(i + 1) % 4];
+      return Math.hypot(nextX - x, nextY - y);
+    });
+    const ratio = (lengths[0] + lengths[2]) / (lengths[1] + lengths[3]);
+    return outlineArea(outer) / (1 + 2 * Math.abs(Math.log(ratio / 0.715)));
+  }
+
+  if (score(sideways) <= score(upright)) return upright;
+  // Map both outlines back in matching top-left, clockwise order.
+  const toPhoto = (points) => [3, 0, 1, 2].map((i) => {
+    const [x, y] = points[i];
+    return [width - 1 - y, x];
+  });
+  return { ...sideways, outer: toPhoto(sideways.outer), inner: toPhoto(sideways.inner) };
+}
+
+export function seedBorders(width, height) {
+  const ratio = width > height ? 1 / 0.715 : 0.715;
+  const cardHeight = Math.min(height * 0.8, width * 0.8 / ratio);
+  const cardWidth = cardHeight * ratio;
+  const rectangle = (scale) => [
+    [-1, -1], [1, -1], [1, 1], [-1, 1],
+  ].map(([x, y]) => [(width + x * cardWidth * scale) / 2, (height + y * cardHeight * scale) / 2]);
+  return { outer: rectangle(1), inner: rectangle(0.86), estimated: true };
+}
+
+export function detectImageBorders(image) {
   const canvas = document.createElement("canvas");
   const scale = Math.min(1, 480 / Math.max(image.naturalWidth, image.naturalHeight));
   canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
   canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return { outer: [], inner: [] };
+  const fallback = () => seedBorders(image.naturalWidth, image.naturalHeight);
+  if (!context) return fallback();
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const scaledOuter = markedOuter?.map(([x, y]) => [
-    x * canvas.width / image.naturalWidth,
-    y * canvas.height / image.naturalHeight,
-  ]);
-  const { outer, inner } = detectBorders(
-    context.getImageData(0, 0, canvas.width, canvas.height), scaledOuter,
+  const { outer, inner, estimated } = detectBorders(
+    context.getImageData(0, 0, canvas.width, canvas.height),
   );
+  if (!outer.length) return fallback();
   const toPhoto = (points) => points.map(([x, y]) => [
     x * image.naturalWidth / canvas.width,
     y * image.naturalHeight / canvas.height,
   ]);
-  return { outer: toPhoto(outer), inner: toPhoto(inner) };
+  return { outer: toPhoto(outer), inner: toPhoto(inner), estimated };
 }

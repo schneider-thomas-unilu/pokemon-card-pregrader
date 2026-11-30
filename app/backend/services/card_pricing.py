@@ -8,6 +8,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .graded_pricing import lookup_graded_prices
+
 logger = logging.getLogger(__name__)
 
 
@@ -118,12 +120,14 @@ def lookup_card_prices(identity):
         cardmarket_url = (sources.get("cardmarket", {}).get("cardmarket") or {}).get("product_url") or ""
         numbered_listing = re.search(r"(?:^|[-/])V\d+(?=[-/]|$)", urllib.parse.urlsplit(cardmarket_url).path, re.I)
         info = card["card_info"]
+        graded_prices = lookup_graded_prices(sources.get("tcgplayer", {}).get("tcgplayer"), finish)
         return {
             "card": {
                 "name": info.get("name"), "set": info.get("set_name") or info.get("set_code"),
                 "number": info.get("card_number"),
             },
             "prices": prices,
+            "graded_prices": graded_prices,
             "finish_identified": finish != "unknown",
             "printing_needs_confirmation": separate_listings or bool(numbered_listing),
             "message": None if prices else "No market benchmark was available for this finish.",
