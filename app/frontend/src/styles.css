@@ -353,3 +353,73 @@ footer { display: flex; justify-content: center; align-items: center; gap: 15px;
   margin: 0;
   line-height: 1.5;
 }
+
+
+.marked-photo {
+  position: relative;
+  width: 100%;
+  margin: 16px 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f3f3f3;
+}
+
+.marked-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.defect-marker {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #d93025;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4);
+  z-index: 2;
+}
+
+.marked-defect-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.marked-defect-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.defect-number {
+  display: flex;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #d93025;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.marked-defect-item p {
+  margin: 4px 0;
+  line-height: 1.4;
+}
+
+.marked-defect-item small,
+.no-markers {
+  color: var(--muted-color, #666);
+}

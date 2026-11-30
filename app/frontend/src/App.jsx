@@ -501,7 +501,7 @@ function startPan(event) {
           </section>
         </div>
       )}
-      {result && <Result result={result} />}
+      {result && <Result result={result} photoUrl={previewUrl} />}
       <footer>
         <span>Preliminary observations only—not an official grade or financial guarantee.</span>
       </footer>
@@ -537,9 +537,36 @@ function getSellingRecommendation(grade) {
 }
 
 
-function Result({ result }) {
+function Result({ result, photoUrl }) {
   const centering = result.centering;
   const grade = result.estimated_grade;
+
+  const detectedDefects = Object.entries(result.vision.defects)
+    .filter(([, defect]) => defect.present)
+    .map(([type, defect], index) => ({
+      type,
+      defect,
+      number: index + 1,
+      locations: Array.isArray(defect.locations)
+        ? defect.locations.filter(
+            (point) =>
+              Number.isFinite(point.x) &&
+              Number.isFinite(point.y) &&
+              point.x >= 0 &&
+              point.x <= 1000 &&
+              point.y >= 0 &&
+              point.y <= 1000
+          )
+        : [],
+    }));
+
+  const markers = detectedDefects.flatMap((item) =>
+    item.locations.map((point) => ({
+      number: item.number,
+      x: point.x,
+      y: point.y,
+    }))
+  );
   const recommendation =
   typeof grade?.value === "number"
     ? getSellingRecommendation(grade.value)
@@ -599,6 +626,72 @@ function Result({ result }) {
           perspective for the centering estimate.
         </p>
       </article>
+
+
+      <article className="result-card marked-photo-card">
+        <h3>AI-detected defect locations</h3>
+
+        <p>
+          Numbered markers show where the AI identified possible defects.
+          Locations are AI estimates and may not be exact.
+        </p>
+
+        {photoUrl && (
+          <div className="marked-photo">
+            <img
+              src={photoUrl}
+              alt="Card photo with AI defect location markers"
+            />
+
+            {markers.map((marker, index) => (
+              <span
+                key={`${marker.number}-${index}`}
+                className="defect-marker"
+                style={{
+                  left: `${marker.x / 10}%`,
+                  top: `${marker.y / 10}%`,
+                }}
+                title={`Defect ${marker.number}`}
+              >
+                {marker.number}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {markers.length === 0 && (
+          <p className="no-markers">
+            No defect locations were provided by the AI.
+          </p>
+        )}
+
+        <div className="marked-defect-list">
+          {detectedDefects.length > 0 ? (
+            detectedDefects.map((item) => (
+              <div className="marked-defect-item" key={item.type}>
+                <span className="defect-number">{item.number}</span>
+
+                <div>
+                  <strong>{defectLabels[item.type] || item.type}</strong>
+                  <p>
+                    {item.defect.evidence ||
+                      "No additional evidence provided."}
+                  </p>
+                  <small>
+                    Severity: {item.defect.severity}
+                    {item.locations.length === 0
+                      ? " · No location provided"
+                      : ` · ${item.locations.length} location(s) marked`}
+                  </small>
+                </div>
+              </div>
+            ))
+          ) : (
+            <p>No possible defects were reported by the AI.</p>
+          )}
+        </div>
+      </article>
+
 
       <article className="result-card centering-card">
         <h3>Centering estimate</h3>
