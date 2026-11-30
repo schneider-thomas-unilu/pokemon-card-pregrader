@@ -7,10 +7,12 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
-      API_TIMEOUT_SECONDS: ${API_TIMEOUT_SECONDS:-45}
+      API_TIMEOUT_SECONDS: ${API_TIMEOUT_SECONDS:-90}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-gemini-3.1-flash-lite}
+      GEMINI_MAX_ATTEMPTS: ${GEMINI_MAX_ATTEMPTS:-3}
+      GEMINI_RETRY_DELAY_SECONDS: ${GEMINI_RETRY_DELAY_SECONDS:-1}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
     expose:
       - "8000"
 

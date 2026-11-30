@@ -1,3 +1,5 @@
+import logging
+import time
 import base64
 import json
 import math
@@ -23,18 +25,14 @@ router = APIRouter(prefix="/api")
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 ALLOWED_FORMATS = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
-MAX_PROVIDER_ERROR_BODY_BYTES = 4000
+logger = logging.getLogger(__name__)
 
+GEMINI_MAX_ATTEMPTS = int(os.getenv("GEMINI_MAX_ATTEMPTS", "3"))
+GEMINI_RETRY_DELAY_SECONDS = float(
+    os.getenv("GEMINI_RETRY_DELAY_SECONDS", "1")
+)
 
-def _format_provider_error_body(body: bytes, api_key: str) -> str:
-    truncated = len(body) > MAX_PROVIDER_ERROR_BODY_BYTES
-    text = body[:MAX_PROVIDER_ERROR_BODY_BYTES].decode("utf-8", errors="replace")
-    text = "".join(character for character in text if character.isprintable() or character in "\n\t")
-    if api_key:
-        text = text.replace(api_key, "[redacted]")
-    if truncated:
-        text += "\n… (response body truncated)"
-    return text or "Gemini did not include an error response body."
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 
 
 def _read_points(value: str, label: str) -> tuple[tuple[float, float], ...]:
@@ -85,10 +83,16 @@ def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
     if not api_key:
         raise HTTPException(
             status_code=503,
-            detail="AI analysis was requested, but GEMINI_API_KEY is not configured.",
+            detail="AI analysis is unavailable because the service is not configured.",
         )
 
-    model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+    primary_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+    fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "").strip()
+
+    models = [primary_model]
+    if fallback_model and fallback_model != primary_model:
+        models.append(fallback_model)
+
     encoded_image = base64.b64encode(image_bytes).decode("ascii")
     payload = {
         "contents": [
@@ -106,57 +110,109 @@ def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
             "responseSchema": gemini_response_schema(),
         },
     }
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        + urllib.parse.quote(model, safe="")
-        + ":generateContent"
-    )
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "X-goog-api-key": api_key},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(
-            request, timeout=int(os.getenv("API_TIMEOUT_SECONDS", "45"))
-        ) as response:
-            response_body = json.loads(response.read())
-    except urllib.error.HTTPError as error:
-        error_body = _format_provider_error_body(error.read(MAX_PROVIDER_ERROR_BODY_BYTES + 1), api_key)
-        raise HTTPException(
-            status_code=502,
-            detail={
-                "message": f"Gemini returned HTTP {error.code}.",
-                "provider_response_body": error_body,
-            },
-        ) from error
-    except (urllib.error.URLError, TimeoutError) as error:
-        raise HTTPException(status_code=502, detail="Vision provider request failed or timed out.") from error
-    except json.JSONDecodeError as error:
-        raise HTTPException(status_code=502, detail="Vision provider returned invalid JSON.") from error
 
-    try:
-        text = response_body["candidates"][0]["content"]["parts"][0]["text"]
-        result = json.loads(text)
-        defects = result["defects"]
-        if not isinstance(defects, dict) or set(defects) != set(DEFECT_TYPES):
-            raise ValueError("Unexpected defect categories.")
-        for item in defects.values():
-            if (
-                not isinstance(item["present"], bool)
-                or isinstance(item["confidence"], bool)
-                or not isinstance(item["confidence"], (int, float))
-                or not math.isfinite(item["confidence"])
-                or not 0 <= item["confidence"] <= 1
-                or not isinstance(item["evidence"], str)
-            ):
-                raise ValueError("Invalid defect result.")
-        return result
-    except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as error:
-        raise HTTPException(
-            status_code=502, detail="Vision provider returned an unsupported analysis format."
-        ) from error
+    for model_index, model in enumerate(models):
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            + urllib.parse.quote(model, safe="")
+            + ":generateContent"
+        )
+
+        for attempt in range(1, GEMINI_MAX_ATTEMPTS + 1):
+            request = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "X-goog-api-key": api_key,
+                },
+                method="POST",
+            )
+
+            try:
+                with urllib.request.urlopen(
+                    request,
+                    timeout=int(os.getenv("API_TIMEOUT_SECONDS", "45")),
+                ) as response:
+                    response_body = json.loads(response.read())
+
+                text = response_body["candidates"][0]["content"]["parts"][0]["text"]
+                result = json.loads(text)
+                defects = result["defects"]
+
+                if not isinstance(defects, dict) or set(defects) != set(DEFECT_TYPES):
+                    raise ValueError("Unexpected defect categories.")
+
+                for item in defects.values():
+                    if (
+                        not isinstance(item["present"], bool)
+                        or isinstance(item["confidence"], bool)
+                        or not isinstance(item["confidence"], (int, float))
+                        or not math.isfinite(item["confidence"])
+                        or not 0 <= item["confidence"] <= 1
+                        or not isinstance(item["evidence"], str)
+                    ):
+                        raise ValueError("Invalid defect result.")
+
+                return result
+
+            except urllib.error.HTTPError as error:
+                status = error.code
+                # Do not return Google's response body to the frontend.
+                error.close()
+                if status == 404:
+                    logger.warning("Gemini model not found: model=%s; trying fallback.", model)
+                    break
+                if status not in RETRYABLE_STATUS_CODES and status != 404:
+                    logger.error(
+                        "Gemini rejected the request: model=%s status=%s",
+                        model,
+                        status,
+                    )
+                    raise HTTPException(
+                        status_code=502,
+                        detail="The AI service could not process this photo. Please try again.",
+                    ) from error
+
+                logger.warning(
+                    "Gemini temporary/model error: model=%s status=%s attempt=%s",
+                    model,
+                    status,
+                    attempt,
+                )
+
+            except (urllib.error.URLError, TimeoutError) as error:
+                logger.warning(
+                    "Gemini network error: model=%s attempt=%s error_type=%s",
+                    model,
+                    attempt,
+                    type(error).__name__,
+                )
+
+            except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as error:
+                logger.error(
+                    "Gemini returned an invalid response: model=%s error_type=%s",
+                    model,
+                    type(error).__name__,
+                )
+                raise HTTPException(
+                    status_code=502,
+                    detail="The AI service returned an invalid analysis. Please try again.",
+                ) from error
+
+            if attempt < GEMINI_MAX_ATTEMPTS:
+                delay = GEMINI_RETRY_DELAY_SECONDS * (2 ** (attempt - 1))
+                time.sleep(delay)
+
+        if model_index < len(models) - 1:
+            logger.warning(
+                "Primary Gemini model failed; trying configured fallback model."
+            )
+
+    raise HTTPException(
+        status_code=503,
+        detail="AI analysis is temporarily unavailable. Please try again in a few moments.",
+    )
 
 
 @router.post("/analyze")
