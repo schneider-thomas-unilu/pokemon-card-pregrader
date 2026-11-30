@@ -128,4 +128,4 @@ The previous manual ChatGPT-interface pilot covered one card with two recorded r
 
 That is 2 TP and 2 FP among 4 reported observations (50% precision), with 2/2 reference defects found (100% recall) on **one card only**. The manual labels came from one person; the two extra categories are unverified and the result is not general accuracy evidence. Centering is not included in the new Gemini experiment because it should be measured from geometry.
 
-Ten card photos are listed in `cases.csv`, and their five-category reference labels are in `reference_defects.csv`. The API experiment has not completed yet; follow the run instructions above to generate predictions and metrics.
+Ten card photos are listed in `cases.csv`, and their five-category reference labels are in `reference_defects.csv`. The repository includes [aggregate metrics](gemini_predictions_metrics.csv) and a header-only predictions file. Follow the run instructions above to generate per-photo predictions and a fresh metrics file.

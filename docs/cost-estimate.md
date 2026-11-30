@@ -1,31 +1,39 @@
-# First Cost Estimate — Pokémon Card PreGrader
+# A-Eye operating cost estimate
 
-**Price checked:** 29 October 2026
-**Chosen service:** Gemini 3.8 Flash API, standard paid tier
-**Official sources:** [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) and [Gemini 3.8 Flash model page](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash)
+**Rates checked on 30 November 2026.** Budget **€9.09 per month for 1,000 photo analyses** using one EU server, paid Gemini, and PokéWallet Free. At the published January 2027 Gemini rates, the same workload costs **€12.19 per month**. Figures are before applicable taxes.
 
-The official pricing page lists Gemini 3.8 Flash standard paid rates through 31 December 2026 of **$0.75 per 1 million input tokens** and **$3.75 per 1 million output tokens**. It lists free-of-charge input/output on the free tier, subject to model availability and usage limits; the free-tier terms state that submitted content may be used to improve Google's products. Confirm terms and rates before using real customer photos or launching.
+## Gemini API
 
-## Estimated cost for one user action
+A-Eye defaults to `gemini-3.8-flash`. This estimate uses Google's Standard paid tier and assumes **2,000 input tokens** for the photo and prompt and **500 billed output tokens**, including thinking tokens, per analysis. [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash)
 
-One action is one photo analysis. For a planning estimate, assume 2,000 total input tokens (image plus instructions) and 500 output tokens (structured findings). These are assumptions, not measured usage.
+| Period | Input per million tokens | Output per million tokens | Cost per analysis |
+|---|---:|---:|---:|
+| Through 31 December 2026 | $0.75 | $3.75 | $0.003375 |
+| From 1 January 2027 | $1.50 | $7.50 | $0.006750 |
 
-| Item | Arithmetic | Estimated cost |
-|---|---:|---:|
-| Input | 2,000 ÷ 1,000,000 × $0.75 | $0.001500 |
-| Output | 500 ÷ 1,000,000 × $3.75 | $0.001875 |
-| **Total per analysis** | $0.001500 + $0.001875 | **$0.003375** |
+The current calculation is `(2,000 × $0.75 + 500 × $3.75) ÷ 1,000,000`. The table assumes one billed Gemini call per analysis. Actual token use, retries, and calls to the fallback model can change the bill. Photos rejected by the local quality checks do not reach Gemini.
 
-That is about **0.34 US cents per analysis**. The same token assumptions at the published rates starting 1 January 2027 ($1.50 input and $7.50 output per million tokens) give **$0.00675** per analysis.
+## Hosting
 
-| Analyses | Current-rate estimate |
-|---:|---:|
-| 100 | $0.34 |
-| 1,000 | $3.38 |
-| 10,000 | $33.75 |
+The example deployment uses one Hetzner Cloud CX23 in Germany for the existing Docker Compose frontend and backend. The published monthly cap is **€5.49** for the server plus **€0.50** for a public IPv4 address, for **€5.99 per month** before VAT. This assumes the server stays allocated all month. A-Eye has no separate database or persistent photo store. Server throughput at the volumes below has not been measured. [Hetzner EU server price table](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/) · [Hetzner IP pricing](https://docs.hetzner.com/general/infrastructure-and-availability/ipv4-pricing/)
 
-The experiment script records token usage returned by the API and request latency for each photo. Replace the assumed token counts with actual API usage before using this estimate for a business decision.
+## PokéWallet
 
-## Exclusions
+| Plan | Monthly fee | Requests per hour | Requests per day |
+|---|---:|---:|---:|
+| Free | €0 | 100 | 1,000 |
+| Pro | €20 | 5,000 | 50,000 |
 
-This estimate excludes hosting, image storage, development, human review, taxes, and market-data fees. It also excludes any costs arising from retries. The model’s tokenization of an image depends on the image and API processing, so 2,000 input tokens is not a guarantee or limit.
+Free includes the catalog and raw Cardmarket and TCGplayer prices used by A-Eye. The backend usually makes two calls for a language-aware lookup, one for the set catalog and one for the card search. An English fallback can add a third. At two to three calls per review, Free covers approximately **33–50 reviews per hour** and **333–500 per day** before other API use. Peak usage matters even when monthly totals are low. [PokéWallet plans and limits](https://pokewallet.io/pricing)
+
+## Monthly scenarios
+
+All rows assume one server. Gemini's USD charges are converted at **€1 = US$1.0894**, the ECB reference rate on 30 November 2026. The 10,000-review scenario budgets PokéWallet Pro for extra quota during peaks. [ECB exchange rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
+
+| Analyses per month | Hosting | PokéWallet | Gemini through Dec 2026 | Total through Dec 2026 | Total from Jan 2027 |
+|---|---:|---:|---:|---:|---:|
+| 100 | €5.99 | €0 Free | €0.31 | **€6.30** | **€6.61** |
+| 1,000 | €5.99 | €0 Free | €3.10 | **€9.09** | **€12.19** |
+| 10,000 | €5.99 | €20 Pro | €30.98 | **€56.97** | **€87.95** |
+
+The estimates cover Gemini, hosting, and PokéWallet. Domain registration, backups, taxes, labor, and optional graded-price data from Pokémon Price Tracker are outside this budget.

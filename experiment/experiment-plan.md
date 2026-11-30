@@ -25,7 +25,7 @@ On 10–20 permissioned card photographs, how often does Gemini 3.8 Flash correc
 
 ## Current status
 
-The evaluator and offline tests are implemented, and ten photos plus five-category labels are present. The API experiment has not completed; the one-card ChatGPT pilot is separate and is described in the [experiment report](experiment_report.md).
+The evaluator, offline tests, ten photos, and five-category labels are present. The [experiment report](experiment_report.md) records the committed API metrics and the earlier one-card ChatGPT pilot. Rerun the evaluator to regenerate per-photo API outputs.
 
 ## Limitations
 

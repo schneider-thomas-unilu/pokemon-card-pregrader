@@ -19,10 +19,21 @@ The calculation assumes that a category omitted from the manual reference is abs
 
 ## Reproducible API experiment
 
-A standard-library Python script is now available at `run_experiment.py`. It calls Gemini 3.8 Flash on each image, records the model's three qualitative defect decisions, token usage, and latency, then produces per-category TP/FP/FN, precision, and recall.
+A standard-library Python script is available at `run_experiment.py`. It calls Gemini on each image, records five qualitative defect decisions, token usage, and latency, then produces per-category TP/FP/FN, precision, and recall.
 
-Ten photos and five-category reference labels are available in `cases.csv` and `reference_defects.csv`. The Gemini API run is in progress; add measured results below after predictions and metrics have been generated. Do not report the one-card manual pilot as the multi-case API result.
+Ten photos and their reference labels are available in [cases.csv](cases.csv) and [reference_defects.csv](reference_defects.csv). The [committed metrics](gemini_predictions_metrics.csv) report these results.
 
-## How to interpret the next result
+| Category | Evaluated pairs | TP | FP | FN | Precision | Recall |
+|---|---:|---:|---:|---:|---:|---:|
+| Corner wear | 10 | 1 | 0 | 2 | 100.0% | 33.3% |
+| Edge wear | 10 | 1 | 2 | 2 | 33.3% | 33.3% |
+| Surface scratches | 7 | 1 | 0 | 2 | 100.0% | 33.3% |
+| Card bending | 10 | 1 | 2 | 1 | 33.3% | 50.0% |
+| Other visible issue | 10 | 3 | 0 | 0 | 100.0% | 100.0% |
+| **All categories** | **47** | **7** | **4** | **7** | **63.6%** | **50.0%** |
+
+Three surface-scratch reference pairs were uncertain and excluded from scoring. The committed predictions file contains only a header, so the aggregate results cannot be checked against per-photo predictions, token counts, or latency in this checkout.
+
+## Interpretation
 
 Report the number of cases and reference positives alongside each metric. The 10–20-case evaluation is a pilot for finding obvious failure modes, not a statistically conclusive performance guarantee. Treat self-reported model confidence as uncalibrated. Report disagreements and image-quality problems rather than silently excluding difficult cases.

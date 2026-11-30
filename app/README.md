@@ -2,7 +2,7 @@
 
 React + Vite frontend and FastAPI backend for the first Pokémon Card PreGrader workflow.
 
-See the [application architecture diagram](../docs/architecture-diagram.svg) for components, data flows, Gemini disclosure, and secret handling. The editable Mermaid source is [architecture-diagram.mmd](../docs/architecture-diagram.mmd).
+See the [current application architecture](../docs/architecture.md) for data flows, provider disclosure, and secret handling.
 
 ## Requirements
 
@@ -56,7 +56,7 @@ Python and Node.js do not need to be installed separately when using Docker.
   GEMINI_API_KEY=your_api_key_here
   ```
 
-- The API key is optional. Photo-quality checks and centering analysis work without it.
+- Completing a card review requires the Gemini API key.
 
 **Important:** Do not commit your `.env` file or share your API key.
 
@@ -84,16 +84,16 @@ docker compose down
 
 ## Gemini configuration
 
-The application uses Google's Gemini API for optional visible-condition observations.
+The application uses Google's Gemini API for photo eligibility, card identification, and visible-condition observations.
 
 - The configured default model is `gemini-3.8-flash`.
 - The model can be changed through the `GEMINI_MODEL` environment variable in `app/.env`.
 - Alternative models, including Gemini 3.5 and 3.1, have also been used for testing.
 - Gemini availability and API quotas may affect whether an analysis request succeeds.
-- The application asks for user confirmation before sending a card photo to Gemini.
+- Submitting an analysis sends a photo that passes local checks to Gemini.
 - Photos sent for analysis are not stored by this application.
 
-Without a Gemini API key, users can still perform photo-quality checks and centering analysis.
+The browser can place editable corners before submission. Completing a review requires a Gemini API key.
 
 ## Development setup
 
@@ -148,16 +148,18 @@ To use Gemini, configure `GEMINI_API_KEY` in the environment before starting the
 
 Set `GRADED_PRICING_API_KEY` in `app/.env` to enable graded sold-price medians in the selling recommendation. Use a [Pokémon Price Tracker API key](https://www.pokemonpricetracker.com/api-reference). The backend sends the matched TCGplayer product ID for the lookup. The comparison also links to sold listings when a catalog card is matched.
 
+Set `CARD_PRICING_KEY` in `app/.env` to fetch raw market prices from PokéWallet. The lookup prioritizes the printed language. When it uses a match from the English catalog, the review labels those prices and keeps the original card language visible.
+
 ## MVP scope and limitations
 
 - Supports JPEG, PNG, and WebP uploads, with a default 10 MB upload limit.
 - Performs basic image size, exposure, and focus checks and provides retake guidance.
 - Supports selecting an existing image or using a live camera preview. Camera access requires browser permission and HTTPS or localhost.
-- Users manually mark the four outside card corners and four inner printed-border corners.
-- The application rectifies perspective and estimates opposing border ratios. Accuracy depends on the manually selected landmarks.
-- Optional Gemini image analysis reports possible visible condition issues. It only runs after the user selects and confirms the analysis.
+- The browser preselects four outside and four inner printed-border corners for upright or sideways cards. If detection is uncertain, it places estimated handles. Drag any corner to refine it, or use **Reset corners** to restore the initial placement.
+- The application rectifies perspective and estimates opposing border ratios from the selected landmarks.
+- Gemini checks photo eligibility and returns the printed card name, language, expansion and number when identifiable, plus possible visible defects, locations, severity, and confidence.
 - The backend contains its own Gemini prompt, defect categories, response schema, and centering implementation. The separate experiment is not included in the app's Docker build context or runtime.
-- If Gemini rejects an analysis request, the error popup includes a limited portion of the provider response to help diagnose the problem, with the API key redacted.
+- Photo-quality and eligibility failures show retake guidance. Provider request errors show an application error message.
 - The report presents photo quality, card outline, centering estimates, and whether condition observations were performed.
 - The MVP does not assign a numerical grade because it does not have a calibrated grading model or validated grading thresholds.
 - Model-reported confidence is not calibrated. Photo quality, lighting, viewing angle, and manual landmark selection can affect the results.
@@ -166,7 +168,7 @@ The application does not authenticate cards or provide an official grade or fina
 
 ## Known Bugs and Limitations
 
-1. **Imprecise manual corner placement:** Selecting the four outside card corners and four inner-border corners can be difficult. Inaccurate placement can affect centering measurements.
+1. **Imprecise corner placement:** Faint or full-art borders can produce estimated handles that need adjustment. Inaccurate placement can affect centering measurements.
 
 2. **Gemini 3.8 Flash availability:** The intended model is frequently overloaded or temporarily unavailable. This can delay or prevent AI analysis. An alternative supported model may be needed for testing.
 

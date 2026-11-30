@@ -85,3 +85,9 @@ Tier 3 Business Tier:
    * Multi-user accounts / team access
    * Advanced export options (CSV/Excel inventory tracking for tax and bookkeeping)
    * Priority customer support & feature requests
+
+## Prototype status
+
+A-Eye now supports photo capture or upload, photo-quality checks, editable automatic corner placement for upright and sideways cards, perspective-corrected centering, and Gemini observations with marked defect locations. The review shows an experimental grade and selling suggestions with available raw and graded market benchmarks. English pricing fallbacks are labeled when the card's printed language differs. See the [app instructions](app/README.md).
+
+The [app rerun](evaluation/new_results.csv) recorded 16 passes and four failures across the same 20 cases as the [baseline](evaluation/baseline_results.csv), which recorded 13 passes and seven failures. The separate [API experiment report](experiment/experiment_report.md) describes the ten-photo defect metrics and their evidence limits.

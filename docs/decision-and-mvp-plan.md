@@ -9,7 +9,7 @@ This is a provisional implementation choice because it avoids training a custom 
 ## Three limitations
 
 1. **Photo and visibility limits:** Blur, glare, cropping, lighting, and viewing angle can hide wear or make reflections look like scratches. Unusable photos must be rejected with clear retake instructions.
-2. **Weak validation and uncertainty:** The existing reference labels were made by one person on one card. The pilot cannot establish reliability, and model-reported confidence is not a calibrated probability.
+2. **Weak validation and uncertainty:** The initial one-card pilot and the separate ten-photo API experiment provide limited validation. Model-reported confidence is uncalibrated. See the [experiment report](../experiment/experiment_report.md).
 3. **No official grade or guaranteed profit:** A photo-based grade range cannot reproduce all professional grading checks. Prices and grading outcomes are uncertain; show assumptions and never imply an official grade or financial guarantee.
 
 ## What would make us switch
@@ -26,6 +26,8 @@ Compare candidate approaches on the same images and labels. Keep the integration
 ## Proposed MVP plan
 
 Assignments are proposed based on repository contributors and need confirmation by the team. Dates are target dates after 29 October 2026, not completed work.
+
+The app now includes photo rejection, automatic corner placement with draggable handles, code-based centering, defect markers, and selling suggestions. The goal of a calibrated grade range and a net-proceeds calculator remains open. See the [current architecture](architecture.md).
 
 | Task | Owner | Target date |
 |---|---|---|

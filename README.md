@@ -26,16 +26,18 @@ The project currently contains two related components:
 A React + Vite frontend and FastAPI backend provide an interactive card-analysis workflow.
 
 - Users upload a card photo or take one using their camera.
-- The application checks basic photo quality and provides retake guidance.
-- Users manually mark the card's outside corners and inner printed-border corners to estimate centering.
-- Optional Gemini vision analysis identifies possible visible condition issues, with user confirmation before the photo is sent to the external provider.
-- Gemini 3.8 Flash is the intended default model. Gemini 3.5 and 3.1 were also used for testing when 3.8 was unavailable or busy.
+- The application checks card resolution, focus, pixelation, glare, lighting, and outline visibility and provides retake guidance.
+- The app preselects four outer and four inner corners for upright and sideways cards. Users can drag all eight handles to refine perspective-corrected centering.
+- Submitting a review sends the photo to Gemini for eligibility, card identification, and visible defect observations. The app marks suspected defects and combines them with centering to produce an experimental grade.
+- Selling suggestions show raw Cardmarket (EUR) and TCGplayer (USD) benchmarks via PokéWallet, with an explicit notice when prices come from an English-language fallback. Optional graded sale medians come from Pokémon Price Tracker.
 
 The application has successfully returned real AI-generated condition observations from card photos. This demonstrates a working AI integration, not validated grading accuracy.
 
 **2. Separate AI experiment**
 
-A reproducible Gemini API experiment is implemented for ten card photos and five reference categories. Its API run has not yet completed successfully following transient service timeouts.
+The committed Gemini API metrics cover ten photos and five defect categories. Across 47 evaluated photo–defect pairs, they report 7 true positives, 4 false positives, and 7 false negatives (63.6% precision and 50.0% recall). Three reference pairs were uncertain. The repository has the aggregate metrics and a header-only predictions file. See the [experiment report](experiment/experiment_report.md).
+
+The [baseline](evaluation/baseline_results.csv) and [rerun](evaluation/new_results.csv) each cover 20 cases. The review gate passed 13 baseline cases and 16 rerun cases. Cases 13, 16, 18, and 20 moved from fail to pass, while case 17 moved from pass to fail. The counts measure photo acceptance, not grading accuracy.
 
 A manual one-card pilot matched two reference labels but also reported two extra categories, giving 50% precision and 100% recall under one-person labels. This small pilot is not evidence of general accuracy.
 
@@ -50,12 +52,12 @@ A manual one-card pilot matched two reference labels but also reported two extra
 - [Submission summary](docs/submission-summary.md)
 - [Approach comparison](docs/approach-comparison.md)
 - [Architecture overview](docs/architecture.md)
-- [Application architecture diagram (SVG)](docs/architecture-diagram.svg)
-- [Editable architecture diagram (Mermaid)](docs/architecture-diagram.mmd)
+- [Earlier application architecture diagram (SVG)](docs/architecture-diagram.svg)
+- [Editable source for the earlier diagram (Mermaid)](docs/architecture-diagram.mmd)
 - [Cost estimate](docs/cost-estimate.md)
 - [Decision and MVP plan](docs/decision-and-mvp-plan.md)
 
-![A-Eye application architecture diagram](docs/architecture-diagram.svg)
+![Earlier A-Eye application architecture diagram](docs/architecture-diagram.svg)
 
 ## Running the application
 
@@ -112,8 +114,8 @@ The notebook was developed in Google Colab. Its earlier manual ChatGPT-interface
 ## Known limitations
 
 - The manual pilot used one card and reference labels created by one person.
-- The separate API experiment has not yet completed successfully.
-- Manual corner placement can be imprecise and affect centering measurements.
+- The ten-photo API experiment is a small pilot with uncertain reference pairs.
+- Automatic and manually adjusted corner placement can both affect centering measurements.
 - Gemini 3.8 Flash can be overloaded or temporarily unavailable, preventing or delaying AI analysis.
 - Photo quality, lighting, glare, and viewing angle can affect defect observations.
 - AI observations and confidence values are not validated grading assessments.
@@ -126,9 +128,9 @@ For more details, see the [application README](app/README.md).
 
 - Interview resellers and record their decision thresholds.
 - Gather permissioned card photos and independently agree reference labels.
-- Complete the separate API experiment and record defect metrics, latency, and token usage.
-- Improve centering through automatic boundary detection.
-- Explore a photo-quality gate, marked-up results, and evidence-based grading recommendations.
+- Review disagreements from the API experiment and investigate changes in photo acceptance.
+- Validate automatic corner placement and the experimental grade on independently reviewed photos.
+- Assess whether market benchmarks and marked-up results help resellers make decisions.
 - Follow the [named-owner MVP plan](docs/decision-and-mvp-plan.md) for target dates.
 
 ## Disclaimer

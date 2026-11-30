@@ -62,3 +62,6 @@
 38. make it so that if it doesnt find a specific card language that it falls back to english
 39. make it so that if it doesnt find a specific card language that it falls back to english, but at a disclaimer telling that the lannguages differ if it happens
 40. commit and push
+41. edit all md files, if necessary if any changes have been made
+42. can you make an md with pricing estimation, using pricing for gemini, hosting and pokewallet
+43. commit and push

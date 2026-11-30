@@ -1,21 +1,21 @@
-image_id,ai_grading,review_status,corner_wear,edge_wear,surface_scratches,card_bending,other_visible_issue
-1,Visible whitening on the top-left corner,Passed,Possible (95%),Not seen (80%),Not seen (70%),Not seen (90%),Not seen (80%)
-2,No possible defects were reported by the AI,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
-3,No possible defects were reported by the AI,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
-4,A clear vertical crease is visible running down the right side of the card,Passed,Not seen (90%), Not seen(90%),Not seen (80%),Possible (95%),Not seen (90%)
-5,A prominent horizontal crease is visible across the middle of the card extending from the left edge through the text area, Passed,Not seen (90%),Not seen (90%),Not seen (80%),Possible (100%),Not seen (90%)
-6,No possible defects were reported by the AI, Passed,Not seen (95%),Not seen (90%),Not seen (90%),Not seen (95%),Not seen (90%)
-7,Visible whitening on the top-left and bottom-left corners./Minor edge whitening along the left side./Large horizontal crease running across the middle of the card., Passed,Possible (90%),Possible (80%),Not seen (70%),Possible (100%),Not seen (90%)
-8,Visible paint chipping and wear on the top-left and bottom-left corners./Paint application along the edges shows unevenness and potential wear./The card has been heavily altered with hand-painted artwork covering the original surface.,Passed,Possible (90%),Possible (80%),Not seen (70%),Not seen (70%),Possible (100%)
-9,No possible defects were reported by the AI.,Passed,Not seen (90%),Not seen (85%),Not seen (80%),Not seen (90%),Not seen (90%)
-10,No possible defects were reported by the AI.,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
-11,Couldn’t complete the review Photo did not pass the basic quality check. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
-12,
-13,
-14,
-15,Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners.
-16,
-17,Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
-18,
-19,Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
-20,
+image_id,grade,suggestion,review_status,corner_wear,edge_wear,surface_scratches,card_bending,other_visible_issue
+1,8,Check graded sales before paying to grade,Passed,Possible (95%) Visible whitening on the top-left corner,Not seen (80%),Not seen (70%),Not seen (90%),Not seen (80%)
+2,8,Check graded sales before paying to grade,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
+3,8,Check graded sales before paying to grade,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
+4,4,Low resale potential,Passed,Not seen (90%), Not seen(90%),Not seen (80%),Possible (95%) A clear vertical crease is visible running down the right side of the card.,Not seen (90%)
+5,5,Recommend selling raw,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Possible (100%) A prominent horizontal crease is visible across the middle of the card extending from the left edge through the text area.,Not seen (90%)
+6,9,Check graded sales before paying to grade,Passed,Not seen (95%),Not seen (90%),Not seen (90%),Not seen (95%),Not seen (90%)
+7,2,Low resale potential,Passed,Possible (90%)Visible whitening on the top-left and bottom-left corners.,Possible (80%)Minor edge whitening along the left side.,Not seen (70%),Possible (100%)Minor edge whitening along the left side.,Not seen (90%)
+8,3,Low resale potential,Passed,Possible (90%)Visible paint chipping and wear on the top-left and bottom-left corners.,Possible (80%)Paint application along the edges shows unevenness and potential wear.,Not seen (70%),Not seen (70%),Possible (100%)The card has been heavily altered with hand-painted artwork covering the original surface.
+9,8,Check graded sales before paying to grade,Passed,Not seen (90%),Not seen (85%),Not seen (80%),Not seen (90%),Not seen (90%)
+10,9,Check graded sales before paying to grade,Passed,Not seen (90%),Not seen (90%),Not seen (80%),Not seen (90%),Not seen (90%)
+11,,,Couldn’t complete the review Photo did not pass the basic quality check. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.,,,,,
+12,1,Low resale potential,Passed,Possible (95%) Visible whitening and rounding on the top-left and bottom-left corners., Possible (90%) Visible whitening along the left edge and bottom edge., Possible (90%) Light surface scratches visible on the holographic area., Possible (95%)Significant horizontal crease running across the middle of the card., Not seen (90%)
+13,9,Check graded sales before paying to grade,Passed,Possible (90%) Minor whitening visible on the bottom left corner., Not seen (80%), Not seen (79%), Not seen (90%), Not seen (80%)
+14,1,Low resale potential,Passed,Possible (95%) Visible whitening and rounding on the top-left and bottom-left corners., Possible (90%) Visible edge whitening along the left and bottom borders., Possible (85%) Light surface scratches visible on the card surface particularly in the lower half., Possible (95%) A prominent vertical crease runs through the right side of the card., Possible (90%) The card appears to be inside a damaged or worn protective sleeve causing surface distortion.
+15,None,None,"Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners.",,,,,
+16,1,Low resale potential,Passed,Possible (95%) Significant whitening and fraying on all four corners., Possible (95%)Extensive edge whitening and wear along all sides., Possible (90%) Multiple surface scratches and scuffs across the holographic area., Possible (100%) A prominent horizontal crease runs across the middle of the card., Not seen (80%)
+17,None,None,"Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.",,,,,
+18,7,Recommend selling raw, Passed, Not seen (90%), Not seen (90%), Not seen (80%), Not seen (90%), Not seen (90%)
+19,None,None,"Couldn’t complete the review Photo did not pass the basic quality check. The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners. The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.",,,,,
+20,8,Check graded sales before paying to grade,Passed,Possible (90%) Visible whitening on the bottom left corner.,Possible (85%) Minor edge whitening visible along the left and bottom edges.,Not seen (70%),Not seen (80%),Not seen (80%)
