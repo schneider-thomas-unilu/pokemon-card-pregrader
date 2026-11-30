@@ -36,3 +36,8 @@
     make corner selection for outer corners and inner corners automatically, the user can still drag and drop manually if there is a need for it
 23. the automatic selection has a lot of flaws, please make it work
 24. the quality check doesnt chekc for pixelated cards, or low qquality cards, or blurry cards, and it doesntr check if the entire card is visible
+25. [https://pokewallet.io/api-docs](https://pokewallet.io/api-docs)
+
+    I added an api key for this website for pokemon card pricing, in the sugegstions add the price comparision with the suggestion if you should sell it and where
+26. the pricing comparison doesnt seem to work right now, also do both us and eu markets, for eu market just remove the pk\_ prefix from the api key
+27. can you create a commit message and push to the branch

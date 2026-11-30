@@ -354,6 +354,20 @@ footer { display: flex; justify-content: center; align-items: center; gap: 15px;
   line-height: 1.5;
 }
 
+.market-comparison { margin-top: 16px; }
+.market-prices { list-style: none; padding: 0; margin: 10px 0; }
+.market-prices li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid currentColor;
+}
+.market-prices small { display: block; color: var(--muted); }
+.market-prices strong { white-space: nowrap; }
+.market-prices a { color: inherit; }
+
 
 .marked-photo {
   position: relative;

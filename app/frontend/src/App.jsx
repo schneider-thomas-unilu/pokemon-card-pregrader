@@ -509,12 +509,21 @@ function startPan(event) {
   );
 }
 
-function getSellingRecommendation(grade) {
+function getSellingRecommendation(grade, pricing) {
+  const prices = pricing?.prices ?? [];
+  if (pricing?.finish_identified && !pricing.printing_needs_confirmation &&
+      prices.length && prices.every(({ amount }) => amount < 5)) {
+    return {
+      title: "Consider a bundle or local sale",
+      description: "The available benchmarks are below €5 or US$5. Check whether a single sale is worth the fees and shipping.",
+      category: "raw",
+    };
+  }
   if (grade >= 8) {
     return {
-      title: "Recommend grading",
+      title: "Check graded sales before paying to grade",
       description:
-        "The estimated grade is 8–10. Consider professional grading before selling.",
+        "Compare recent graded sales with the raw benchmarks and subtract grading, shipping, and selling costs before deciding.",
       category: "grading",
     };
   }
@@ -534,6 +543,51 @@ function getSellingRecommendation(grade) {
       "The estimated grade is below 5. Finding a buyer may be difficult, unless the card is rare or in demand.",
     category: "low",
   };
+}
+
+function MarketComparison({ pricing }) {
+  if (!pricing) return null;
+  const prices = pricing.prices ?? [];
+  const markets = [...new Set(prices.map(({ market }) => market))];
+  return (
+    <div className="market-comparison">
+      <h4>Raw market comparison</h4>
+      {pricing.card && <p>{[pricing.card.name, pricing.card.set, pricing.card.number].filter(Boolean).join(" · ")}</p>}
+      {pricing.message && <p>{pricing.message}</p>}
+      {prices.length > 0 && (
+        <>
+          <ul className="market-prices">
+            {prices.map(({ market, currency, amount, metric, variant, url, updated_at: updated }) => (
+              <li key={`${market}-${variant}`}>
+                <span>
+                  {url ? <a href={url} target="_blank" rel="noreferrer">{market}</a> : market}
+                  <small>{[metric, variant, updated?.slice(0, 10)].filter(Boolean).join(" · ")}</small>
+                </span>
+                <strong>{new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "code" }).format(amount)}</strong>
+              </li>
+            ))}
+          </ul>
+          {!pricing.finish_identified && <p>Confirm your card’s finish before using these prices.</p>}
+          {pricing.printing_needs_confirmation && (
+            <p>Check that the marketplace listings show the same printing as your card before using their prices.</p>
+          )}
+          <p>
+            {markets.length > 1
+              ? "Check Cardmarket for European sales or TCGplayer for US sales."
+              : markets[0] === "Cardmarket"
+                ? "Check Cardmarket if you sell in Europe."
+                : "Check TCGplayer if you sell in the US."}
+            {" "}Compare listings for your card’s condition and account for fees and shipping.
+          </p>
+        </>
+      )}
+      {pricing.card && markets.length < 2 && (
+        <p>{["Cardmarket (EUR)", "TCGplayer (USD)"]
+          .filter((label) => !markets.some((market) => label.startsWith(market)))
+          .join(" and ")} {markets.length ? "has" : "have"} no price for the selected finish.</p>
+      )}
+    </div>
+  );
 }
 
 
@@ -569,7 +623,7 @@ function Result({ result, photoUrl }) {
   );
   const recommendation =
   typeof grade?.value === "number"
-    ? getSellingRecommendation(grade.value)
+    ? getSellingRecommendation(grade.value, result.pricing)
     : null;
 
   return (
@@ -616,6 +670,7 @@ function Result({ result, photoUrl }) {
           <h3>Selling recommendation</h3>
           <h4>{recommendation.title}</h4>
           <p>{recommendation.description}</p>
+          <MarketComparison pricing={result.pricing} />
         </article>
       )}
 

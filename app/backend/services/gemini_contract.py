@@ -35,7 +35,12 @@ GEMINI_PROMPT = (
     "Coordinates refer to the entire uploaded image, not just the card. "
     "Do not infer defects outside visible image areas. Reflections alone "
     "are not proof of scratches. A single front photo cannot rule out "
-    "hidden or angle-dependent defects. This is not an official grade."
+    "hidden or angle-dependent defects. This is not an official grade.\n\n"
+    "For pricing, identify the exact card printing. Transcribe the collector number "
+    "including its printed denominator when readable. Give the official set name and "
+    "short set code only if you can identify them. Use empty strings for unreadable "
+    "or uncertain identifiers. For finish, use unknown unless you can distinguish "
+    "normal, holo, or reverse_holo from this photo. Never guess a price."
 )
 
 
@@ -81,11 +86,24 @@ def gemini_response_schema() -> dict:
     return {
         "type": "OBJECT",
         "properties": {
+            "card_identity": {
+                "type": "OBJECT",
+                "properties": {
+                    "collector_number": {"type": "STRING"},
+                    "set_name": {"type": "STRING"},
+                    "set_code": {"type": "STRING"},
+                    "finish": {
+                        "type": "STRING",
+                        "enum": ["normal", "holo", "reverse_holo", "unknown"],
+                    },
+                },
+                "required": ["collector_number", "set_name", "set_code", "finish"],
+            },
             "defects": {
                 "type": "OBJECT",
                 "properties": properties,
                 "required": list(DEFECT_TYPES),
             }
         },
-        "required": ["defects"],
+        "required": ["defects", "card_identity"],
     }

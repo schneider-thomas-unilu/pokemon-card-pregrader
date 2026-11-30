@@ -15,6 +15,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat, 
 from starlette.concurrency import run_in_threadpool
 
 from ..services.centering import calculate_centering
+from ..services.card_pricing import lookup_card_prices
 from ..services.photo_quality import detail_problem, has_pixel_grid, has_visible_outline
 from ..services.gemini_contract import (
     DEFECT_TYPES,
@@ -480,8 +481,10 @@ async def analyze_card(
         ALLOWED_FORMATS[image_format],
     )
     estimated_grade = _estimate_grade(centering, vision)
+    pricing = await run_in_threadpool(lookup_card_prices, vision.get("card_identity"))
     result: dict[str, Any] = {
         "estimated_grade": estimated_grade,
+        "pricing": pricing,
         "photo": {"width": image.width, "height": image.height, "quality": "passed_basic_checks"},
         "card_corners": corners,
         "inner_corners": inner,
