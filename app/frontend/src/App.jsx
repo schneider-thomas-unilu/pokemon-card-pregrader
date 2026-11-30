@@ -506,68 +506,187 @@ function startPan(event) {
   );
 }
 
+function getSellingRecommendation(grade) {
+  if (grade >= 8) {
+    return {
+      title: "Recommend grading",
+      description:
+        "The estimated grade is 8–10. Consider professional grading before selling.",
+      category: "grading",
+    };
+  }
+
+  if (grade >= 5) {
+    return {
+      title: "Recommend selling raw",
+      description:
+        "The estimated grade is 5–7. Selling the card ungraded may be the more practical option.",
+      category: "raw",
+    };
+  }
+
+  return {
+    title: "Low resale potential",
+    description:
+      "The estimated grade is below 5. Finding a buyer may be difficult, unless the card is rare or in demand.",
+    category: "low",
+  };
+}
+
+
 function Result({ result }) {
   const centering = result.centering;
+  const grade = result.estimated_grade;
+  const recommendation =
+  typeof grade?.value === "number"
+    ? getSellingRecommendation(grade.value)
+    : null;
+
   return (
     <section className="results">
-      <div className="results-header"><h2>Review and supporting evidence</h2><span className="quality-badge"><i /> PHOTO CHECK PASSED</span></div>
+      <div className="results-header">
+        <h2>Review and supporting evidence</h2>
+        <span className="quality-badge">
+          <i /> PHOTO CHECK PASSED
+        </span>
+      </div>
+
+      <article className="result-card grade-card">
+        <div className="grade-heading">
+          <div>
+            <span className="grade-label">EXPERIMENTAL ESTIMATED GRADE</span>
+            <p>Preliminary condition estimate</p>
+          </div>
+          <div className="grade-number">
+            {grade?.value ?? "—"}
+            <span>/10</span>
+          </div>
+        </div>
+
+        <p className="grade-caveat">
+          {result.grade_note}
+        </p>
+
+        {grade && (
+          <div className="grade-breakdown">
+            <div>
+              <span>Centering deduction</span>
+              <strong>−{grade.centering_deduction}</strong>
+            </div>
+            <div>
+              <span>Visible defect deduction</span>
+              <strong>−{grade.defect_deduction}</strong>
+            </div>
+          </div>
+        )}
+      </article>
+
+      {recommendation && (
+        <article className={`result-card recommendation-card ${recommendation.category}`}>
+          <h3>Selling recommendation</h3>
+          <h4>{recommendation.title}</h4>
+          <p>{recommendation.description}</p>
+        </article>
+      )}
+
       <article className="result-card">
         <h3>Card outline</h3>
-        <p>The four marked outside corners identify the card and correct perspective for the centering estimate.</p>
+        <p>
+          The four marked outside corners identify the card and correct
+          perspective for the centering estimate.
+        </p>
       </article>
+
       <article className="result-card centering-card">
         <h3>Centering estimate</h3>
-        <p>Opposing inner-border margins are compared after correcting the card’s perspective.</p>
+        <p>
+          Opposing inner-border margins are compared after correcting
+          the card’s perspective.
+        </p>
         <div className="centering-ratios">
-          <div><span>Left : right</span><strong>{centering.left_right_ratio}</strong><small>{centering.left_margin_percent}% : {centering.right_margin_percent}% of card width</small></div>
-          <div><span>Top : bottom</span><strong>{centering.top_bottom_ratio}</strong><small>{centering.top_margin_percent}% : {centering.bottom_margin_percent}% of card height</small></div>
+          <div>
+            <span>Left : right</span>
+            <strong>{centering.left_right_ratio}</strong>
+            <small>
+              {centering.left_margin_percent}% : {centering.right_margin_percent}%
+              of card width
+            </small>
+          </div>
+          <div>
+            <span>Top : bottom</span>
+            <strong>{centering.top_bottom_ratio}</strong>
+            <small>
+              {centering.top_margin_percent}% : {centering.bottom_margin_percent}%
+              of card height
+            </small>
+          </div>
         </div>
       </article>
+
       <article className="result-card vision-card">
         <div className="vision-heading">
           <h3>Photo observations</h3>
-          {result.vision && (
-            <span className="confidence-heading">AI confidence</span>
-          )}
+          <span className="confidence-heading">AI confidence</span>
         </div>
 
-        {result.vision && (
-          <p className="confidence-help">
-            <strong>Possible</strong> means the AI noticed signs of a defect.
-            <strong> Not seen</strong> means it found no clear evidence in this photo.
-            The percentage indicates how confident the AI is in its observation.
-            It is not a verified probability or a card grade.
-          </p>
-        )}
-        {!result.vision ? <p className="no-ai">The optional photo condition review wasn’t used. This report includes basic photo checks, the card outline, and a centering estimate; surface and edge condition were not assessed.</p> : (
-          <>
-            <div className="defect-list">{Object.entries(result.vision.defects).map(([type, defect]) => (
-              <div className="defect" key={type}>
-                <span className={defect.present ? "defect-state observed" : "defect-state"}>{defect.present ? "Possible" : "Not seen"}</span>
-                <div><strong>{defectLabels[type]}</strong><p>{defect.evidence || "No visible evidence noted."}</p></div>
-                <span className="confidence">{(defect.confidence * 100).toFixed(0)}%</span>
+        <p className="confidence-help">
+          <strong>Possible</strong> means the AI noticed signs of a defect.
+          <strong> Not seen</strong> means it found no clear evidence in this
+          photo. The percentage is model-reported confidence, not a verified
+          probability or a card grade.
+        </p>
+
+        <div className="defect-list">
+          {Object.entries(result.vision.defects).map(([type, defect]) => (
+            <div className="defect" key={type}>
+              <span className={defect.present ? "defect-state observed" : "defect-state"}>
+                {defect.present ? "Possible" : "Not seen"}
+              </span>
+              <div>
+                <strong>{defectLabels[type]}</strong>
+                <p>{defect.evidence || "No visible evidence noted."}</p>
+                {defect.present && (
+                  <small>Severity: {defect.severity}</small>
+                )}
               </div>
-            ))}</div>
-            <p className="confidence-disclaimer">
-              AI confidence is not calibrated. Photo quality, lighting and viewing angle
-              can affect these observations. Review the evidence yourself.
-            </p>
-          </>
-        )}
+              <span className="confidence">
+                {(defect.confidence * 100).toFixed(0)}%
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <p className="confidence-disclaimer">
+          AI confidence is not calibrated. Photo quality, lighting and
+          viewing angle can affect these observations. Review the evidence yourself.
+        </p>
       </article>
+
       <article className="result-card explanation-card">
         <h3>What each part means</h3>
         <div className="explanation-list">
           {result.review_basis.map((item) => (
             <div className="explanation-item" key={item.factor}>
               <span className="explanation-bullet" aria-hidden="true" />
-              <div><strong>{item.factor}</strong><p>{item.explanation}</p><small>{item.result}</small></div>
+              <div>
+                <strong>{item.factor}</strong>
+                <p>{item.explanation}</p>
+                <small>{item.result}</small>
+              </div>
             </div>
           ))}
         </div>
-        <p className="grade-caveat">{result.grade_note}</p>
       </article>
-      <div className="limitations"><strong>Keep in mind</strong><ul>{result.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul></div>
+
+      <div className="limitations">
+        <strong>Keep in mind</strong>
+        <ul>
+          {result.limitations.map((limitation) => (
+            <li key={limitation}>{limitation}</li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
+

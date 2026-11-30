@@ -251,3 +251,105 @@ footer { display: flex; justify-content: center; align-items: center; gap: 15px;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+.grade-card {
+  border: 1px solid var(--border-color, #d9dce2);
+}
+
+.grade-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.grade-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary, #777);
+}
+
+.grade-heading p {
+  margin: 6px 0 0;
+  color: var(--text-secondary, #777);
+  font-size: 0.9rem;
+}
+
+.grade-number {
+  font-size: 3.5rem;
+  line-height: 1;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.grade-number span {
+  font-size: 1rem;
+  color: var(--text-secondary, #777);
+  font-weight: 500;
+}
+
+.grade-card .grade-caveat {
+  margin-top: 20px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-secondary, #777);
+}
+
+.grade-breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color, #d9dce2);
+}
+
+.grade-breakdown div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.grade-breakdown span {
+  font-size: 0.8rem;
+  color: var(--text-secondary, #777);
+}
+
+.grade-breakdown strong {
+  font-size: 1.1rem;
+}
+
+@media (max-width: 480px) {
+  .grade-number {
+    font-size: 2.8rem;
+  }
+
+  .grade-breakdown {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recommendation-card {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--border-color, #d9dce2);
+  border-radius: 12px;
+}
+
+.recommendation-card h3 {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+}
+
+.recommendation-card h4 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.recommendation-card p {
+  margin: 0;
+  line-height: 1.5;
+}

@@ -143,16 +143,82 @@ def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
                 if not isinstance(defects, dict) or set(defects) != set(DEFECT_TYPES):
                     raise ValueError("Unexpected defect categories.")
 
-                for item in defects.values():
+                allowed_severities = {"none", "minor", "moderate", "severe"}
+
+                for defect_name, item in defects.items():
+                    if not isinstance(item, dict):
+                        raise ValueError(f"Invalid result for {defect_name}.")
+
+                    present = item.get("present")
+                    confidence = item.get("confidence")
+                    severity = item.get("severity")
+                    evidence = item.get("evidence")
+                    locations = item.get("locations")
+
+                    if not isinstance(present, bool):
+                        raise ValueError("Invalid defect presence value.")
+
                     if (
-                        not isinstance(item["present"], bool)
-                        or isinstance(item["confidence"], bool)
-                        or not isinstance(item["confidence"], (int, float))
-                        or not math.isfinite(item["confidence"])
-                        or not 0 <= item["confidence"] <= 1
-                        or not isinstance(item["evidence"], str)
+                        isinstance(confidence, bool)
+                        or not isinstance(confidence, (int, float))
+                        or not math.isfinite(confidence)
+                        or not 0 <= confidence <= 1
                     ):
-                        raise ValueError("Invalid defect result.")
+                        raise ValueError("Invalid defect confidence.")
+
+                    if not isinstance(severity, str):
+                        raise ValueError("Invalid defect severity.")
+
+                    severity = severity.strip().lower()
+
+                    severity_aliases = {
+                        "no": "none",
+                        "not present": "none",
+                        "low": "minor",
+                        "mild": "minor",
+                        "medium": "moderate",
+                        "high": "severe",
+                    }
+
+                    severity = severity_aliases.get(severity, severity)
+
+                    if severity not in allowed_severities:
+                        raise ValueError("Invalid defect severity.")
+
+                    item["severity"] = severity
+
+                    if not isinstance(evidence, str):
+                        raise ValueError("Invalid defect evidence.")
+
+                    if not isinstance(locations, list) or len(locations) > 3:
+                        raise ValueError("Invalid defect locations.")
+
+                    if not present and (severity != "none" or locations):
+                        raise ValueError(
+                            "Absent defects must have severity none and no locations."
+                        )
+
+                    if present and severity == "none":
+                        raise ValueError(
+                            "Present defects must have a non-none severity."
+                        )
+
+                    for point in locations:
+                        if not isinstance(point, dict):
+                            raise ValueError("Invalid defect location point.")
+
+                        x = point.get("x")
+                        y = point.get("y")
+
+                        if (
+                            isinstance(x, bool)
+                            or not isinstance(x, int)
+                            or isinstance(y, bool)
+                            or not isinstance(y, int)
+                            or not 0 <= x <= 1000
+                            or not 0 <= y <= 1000
+                        ):
+                            raise ValueError("Defect coordinates must be integers from 0 to 1000.")
 
                 return result
 
@@ -191,9 +257,10 @@ def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
 
             except (KeyError, IndexError, TypeError, ValueError, json.JSONDecodeError) as error:
                 logger.error(
-                    "Gemini returned an invalid response: model=%s error_type=%s",
+                    "Gemini returned an invalid response: model=%s error_type=%s detail=%s",
                     model,
                     type(error).__name__,
+                    str(error)[:300],
                 )
                 raise HTTPException(
                     status_code=502,
@@ -213,6 +280,73 @@ def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
         status_code=503,
         detail="AI analysis is temporarily unavailable. Please try again in a few moments.",
     )
+
+
+def _centering_penalty(ratio: str) -> int:
+    """Apply experimental deductions based on the more uneven centering ratio."""
+    try:
+        first, second = (float(value) for value in ratio.split(":"))
+    except (ValueError, AttributeError):
+        raise ValueError("Invalid centering ratio.")
+
+    total = first + second
+    if total <= 0:
+        raise ValueError("Invalid centering ratio.")
+
+    worst_share = max(first, second) / total * 100
+
+    if worst_share <= 55:
+        return 0
+    if worst_share <= 60:
+        return 1
+    if worst_share <= 65:
+        return 2
+    if worst_share <= 70:
+        return 3
+    return 4
+
+
+def _estimate_grade(
+    centering: dict[str, Any],
+    vision: dict[str, Any],
+) -> dict[str, Any]:
+    """Calculate an experimental whole-number grade from 1 to 10."""
+
+    grade = 10
+
+    # Centering deduction: use the worse of horizontal and vertical centering.
+    horizontal_penalty = _centering_penalty(
+        centering["left_right_ratio"]
+    )
+    vertical_penalty = _centering_penalty(
+        centering["top_bottom_ratio"]
+    )
+    centering_deduction = max(horizontal_penalty, vertical_penalty)
+    grade -= centering_deduction
+
+    # Defect deductions based on Gemini's reported severity.
+    severity_deductions = {
+        "none": 0,
+        "minor": 1,
+        "moderate": 2,
+        "severe": 4,
+    }
+
+    defect_deductions = 0
+
+    for item in vision["defects"].values():
+        if item["present"]:
+            defect_deductions += severity_deductions[item["severity"]]
+
+    grade -= defect_deductions
+    grade = max(1, min(10, round(grade)))
+
+    return {
+        "value": grade,
+        "scale": "experimental_1_to_10",
+        "centering_deduction": centering_deduction,
+        "defect_deduction": defect_deductions,
+    }
 
 
 @router.post("/analyze")
@@ -263,7 +397,9 @@ async def analyze_card(
         image_bytes,
         ALLOWED_FORMATS[image_format],
     )
+    estimated_grade = _estimate_grade(centering, vision)
     result: dict[str, Any] = {
+        "estimated_grade": estimated_grade,
         "photo": {"width": image.width, "height": image.height, "quality": "passed_basic_checks"},
         "card_corners": corners,
         "inner_corners": inner,
@@ -314,14 +450,15 @@ async def analyze_card(
             },
         ],
         "grade_note": (
-            "No numerical grade is assigned. This MVP has no calibrated grading "
-            "model or validated thresholds to turn a single photo into a reliable "
-            "professional grade. Centering ratios are manual photo measurements, "
-            "not a professional grade. The photo checks, centering estimate, "
-            "and AI-powered visible-condition observations above are the evidence "
-            "available for this review."
+            "This is an experimental estimated grade on a 1-to-10 scale, "
+            "calculated from measured centering and AI-reported visible defects. "
+            "The deduction rules are prototype heuristics and have not been "
+            "calibrated against professional grading results. AI may miss "
+            "defects, and hidden or angle-dependent damage cannot be assessed "
+            "from one photo. This is not an official grade or prediction."
         ),
         "limitations": [
+            "The numerical grade is an experimental heuristic, not a validated professional grading prediction.",
             "This is a preliminary photo-based aid, not an official grade or authentication.",
             "Only visible areas in this photo can be assessed; hidden or angle-dependent defects may be missed.",
             "Centering is estimated from manually selected corners; inaccurate landmarks, glare, perspective, or an unclear printed border can affect the result.",
