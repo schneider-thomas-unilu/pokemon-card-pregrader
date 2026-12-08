@@ -20,9 +20,7 @@ The existing manual ChatGPT-interface pilot used one card and two reference defe
 
 The [committed Gemini API metrics](../experiment/gemini_predictions_metrics.csv) cover ten photos and five categories. Across 47 evaluated pairs, they report 7 true positives, 4 false positives, and 7 false negatives (63.6% precision and 50.0% recall). The committed predictions file contains only a header, so these aggregates cannot be audited against per-photo API outputs from the repository alone.
 
-The [app rerun](../evaluation/new_results.csv) covers all 20 [baseline cases](../evaluation/baseline_results.csv). Review-gate passes increased from 13 to 16. Cases 13, 16, 18, and 20 gained a pass. Case 17 lost its pass.
-
-On cases 1–10, which passed in both runs, the number of images flagged for possible corner wear rose from 2 to 3, while surface-scratch flags fell from 1 to 0. Edge wear (2), bending (3), and other visible issues (1) retained the same counts. These are counts of flags and do not measure accuracy or case-level agreement.
+The [app evaluation](../evaluation/results_table/results_table.md) reports defects found, unsupported findings, and missed reference defects against the [frozen labels](../evaluation/reference_labels.csv). Photo acceptance appears as a secondary measure. The report links to the raw outputs and identifies the scope and limitations of each run.
 
 ## Current architecture
 

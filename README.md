@@ -37,7 +37,7 @@ The application has successfully returned real AI-generated condition observatio
 
 The committed Gemini API metrics cover ten photos and five defect categories. Across 47 evaluated photo–defect pairs, they report 7 true positives, 4 false positives, and 7 false negatives (63.6% precision and 50.0% recall). Three reference pairs were uncertain. The repository has the aggregate metrics and a header-only predictions file. See the [experiment report](experiment/experiment_report.md).
 
-The [baseline](evaluation/baseline_results.csv) and [rerun](evaluation/new_results.csv) each cover 20 cases. The review gate passed 13 baseline cases and 16 rerun cases. Cases 13, 16, 18, and 20 moved from fail to pass, while case 17 moved from pass to fail. The counts measure photo acceptance, not grading accuracy.
+The [app evaluation](evaluation/results_table/results_table.md) uses defect precision and recall as its headline measures. The [evaluation runner](evaluation/README.md) records raw app responses, timing, and Gemini token costs. It uses a frozen reference for all 20 photos.
 
 A manual one-card pilot matched two reference labels but also reported two extra categories, giving 50% precision and 100% recall under one-person labels. This small pilot is not evidence of general accuracy.
 

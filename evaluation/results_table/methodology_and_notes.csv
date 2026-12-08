@@ -1,12 +1,7 @@
-﻿Item,Description
-Task,"Identify visible Pokémon card defects, assess whether the photo is suitable for grading, and provide a grade/suggestion when possible."
-Human baseline,The manual_grading text supplied by the user is the human reference.
-Old model,The first AI results supplied by the user; review_status is the old model's status.
-New model,The second AI results supplied by the user.
-Corner detection,New model: images 1–10 used manual corner detection; images 11–20 used automatic corner detection.
-Gradeability labels,"Gradeable: images 1–10, 12, 14, 16, 20. Ungradeable: images 11, 15, 17, 18, 19. Ambiguous: image 13."
-Primary metric,Image-validation accuracy = correct Passed/Failed decisions divided by 19 clear cases.
-Caution,"The human reference is not guaranteed to be perfect. The 100% human row is 100% agreement with its own reference labels, not independently measured human accuracy."
-Additional findings,AI-only findings must be checked against the original image by a human before being counted as true positives.
-Defect metrics,"Do not report defect precision, recall or F1 from these free-text summaries without first creating structured defect labels."
-Grade metric,"No human numerical grades were supplied, so numerical grade accuracy cannot be calculated."
+Item,Description
+Scope,20 paired cases. Full replay.
+Reference,We froze our visible-defect labels before replay. Uncertain and inapplicable pairs are unscored.
+Defect metrics,One decision per photo and category. Unsupported means a positive against a negative reference.
+Rejected photos,Known visible defects count as missed when the application returns no defect review.
+Comparison,"Same photo bytes, automatic starting landmarks and Gemini model in both app revisions."
+Costs,Estimates use returned Gemini token counts. Missing usage is unknown. Pricing integrations were disabled.

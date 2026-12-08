@@ -1,109 +1,134 @@
-# §6 Evaluation – Pokémon Card Grading Model
+# A-Eye evaluation
 
-Evaluation of the original model and the improved model across 20 images
+## Headline result — visible defect detection
 
-## 1. Evaluation task and definition of a good result
+| App | Found (TP) | Unsupported (FP) | Missed (FN) | Precision | Recall |
+| --- | --- | --- | --- | --- | --- |
+| Before | 14 | 4 | 4 | 77.8% | 77.8% |
+| After | 10 | 4 | 8 | 71.4% | 55.6% |
 
-The system analyses photographs of Pokémon cards, identifies visible condition issues (such as corner wear, edge wear, surface scratches, creases/bending and other visible alterations), checks whether the photograph is suitable for grading, and produces a condition grade and selling suggestion when a review can be completed.
+Found means a positive app result against a reference-positive defect category. Unsupported means a positive against a reference-negative category. The unit is one photo and one category. The scores do not measure localization, severity, or individual marks.
 
-A good result is one that (1) does not miss defects clearly identified during the human inspection, (2) does not report unsupported or contradictory defects, (3) can identify genuine additional defects that were overlooked in the first human inspection, and (4) correctly rejects photographs that cannot be graded or do not show a complete card. An additional AI finding is not counted as correct until it has been checked against the image.
+## Defects by category
 
-## 2. Evaluation cases and procedure
+| App | Category | Found (TP) | Unsupported (FP) | Missed (FN) | Precision | Recall |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before | Corner wear | 3 | 1 | 2 | 75.0% | 60.0% |
+| Before | Edge wear | 3 | 1 | 0 | 75.0% | 100.0% |
+| Before | Surface scratches | 2 | 0 | 0 | 100.0% | 100.0% |
+| Before | Bending or creases | 4 | 1 | 1 | 80.0% | 80.0% |
+| Before | Other visible issue | 2 | 1 | 1 | 66.7% | 66.7% |
+| After | Corner wear | 3 | 2 | 2 | 60.0% | 60.0% |
+| After | Edge wear | 2 | 1 | 1 | 66.7% | 66.7% |
+| After | Surface scratches | 1 | 0 | 1 | 100.0% | 50.0% |
+| After | Bending or creases | 3 | 1 | 2 | 75.0% | 60.0% |
+| After | Other visible issue | 1 | 0 | 2 | 100.0% | 33.3% |
 
-The evaluation uses 20 image cases. The same image IDs are represented in the original model results and the improved model results. The manual grading descriptions supplied by the user are treated as the human reference. The original AI results are the before-change system, and the new AI results are the after-change system.
+## How we ran the comparison
 
-The improved model used manual corner detection for images 1–10 and automatic corner detection for images 11–20. This difference is recorded because the two subsets do not use an identical corner-selection procedure. The comparison still uses the same 20 images, but performance differences cannot be attributed solely to the model changes without a controlled test using the same corner-detection method on every image.
+We froze [the 20-photo reference](../reference_labels.csv) before sending any evaluation request, using the team inspection notes and a visual review of the photos. Uncertain and inapplicable pairs were excluded. The labels still need a second independent review. Known positives count as missed when the app returns no defect review.
 
-Image 13 is excluded from the numerical image-validation metric because the human note says that the image is slightly blurry and has glare, but does not explicitly state whether it is impossible to grade. The remaining 19 cases have a sufficiently clear gradeable/ungradeable description for this specific metric.
+Both runs used identical submitted JPEGs and automatic starting landmarks. We normalized EXIF orientation where needed, disabled pricing and model fallback, and allowed up to three provider attempts for transient HTTP errors.
 
-## 3. Metric and results
+Both runs used `gemini-3.1-flash-lite`. The baseline revision is `d345a2ad4d62`. The backend fingerprint for the saved after run is `working-tree:c342465f6ad1bfdd1f3363f24461b85b40a886ee89434819d2087af51a9937d7`.
 
-Primary metric: image-validation accuracy. This measures whether the model's Passed/Failed decision agrees with the human reference on whether an image is suitable for grading. For this calculation, images 1–10, 12, 14, 16 and 20 are treated as gradeable based on their manual descriptions. Images 11, 15, 17, 18 and 19 are treated as ungradeable. Image 13 is excluded as ambiguous.
+## Photo acceptance, time and cost
 
-| System | Correct decisions | Cases | Image-validation accuracy |
+| App | Reviews returned | Execution errors | Gate agreement | Median seconds | Estimated Gemini cost |
+| --- | --- | --- | --- | --- | --- |
+| Before | 19 | 1 | 14/19 | 3.89 | $0.01342 (19/20 with estimates) |
+| After | 13 | 2 | 15/19 | 3.74 | $0.02366 (19/20 with estimates) |
 
-| --- | --- | --- | --- |
+Photo acceptance is secondary and uses cases with definite usability labels. Time includes the application request and Gemini network time. The estimates use returned input, output and thinking tokens at [Standard rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite). Missing usage remains unknown.
 
-| Human reference | 19 | 19 | 100% (reference by definition) |
+## Verbatim output on failure cases
 
-| Original AI model | 16 | 19 | 84.2% |
+Our reference for card 3 records corner wear and bending. The excerpts below preserve response wording for that card, unsupported findings, and requests that returned no review. A category hit can still describe the wrong location or type of damage.
 
-| Improved AI model | 18 | 19 | 94.7% |
+**Before · photo 3 · Corner wear · present = false.**
 
-On the 19 unambiguous cases, the original model makes 3 image-validation decision error(s) (16/19, 84.2%). The improved model makes 1 error(s) (18/19, 94.7%). This is an increase of 10.5 percentage points. The human reference is shown as 100% only because it defines the reference labels; this does not mean that human inspection is infallible.
+> The corners appear sharp and show no visible whitening or fraying in the provided image.
 
-## 4. Per-image comparison
+**Before · photo 3 · Bending or creases · present = false.**
 
-The table below compares the human description, the original AI review status, the improved AI status and the main observation. The detailed defect predictions and confidence values are preserved in the accompanying spreadsheet.
+> No visible creases or folds are apparent. Note: A single front photo cannot rule out hidden bends or warping.
 
-| Image | Human reference | Old AI status | New AI status / grade | Evaluation note |
+**Before · photo 5 · Bending or creases · unsupported finding.**
 
-| --- | --- | --- | --- | --- |
+> There is a clear, horizontal crease visible on the left side of the card, extending from the edge into the text area.
 
-| 1 | Slight corner damage on the left top corner | Passed | Passed / 8 | New model detects corner whitening consistent with the human observation; old model missed it. |
+**Before · photo 13 · HTTP 502.**
 
-| 2 | No issues | Passed | Passed / 8 | Both model versions agree with the human assessment that no defects are visible. |
+> Vision provider request failed or timed out.
 
-| 3 | Corner damage and card has been bent | Passed | Passed / 8 | New model still misses the corner damage and bending described by the human. |
+**Before · photo 16 · Other visible issue · unsupported finding.**
 
-| 4 | Horizontal crease in the top half and slight bending | Passed | Passed / 4 | Partial detection, but the AI's described crease orientation/location differs from the human description; verify image. |
+> General surface degradation and loss of finish across the card surface.
 
-| 5 | Tear on the left side in the middle | Passed | Passed / 5 | Potential mismatch: human reports a tear on the left side, while AI reports a horizontal crease. Needs visual verification. |
+**Before · photo 20 · Corner wear · unsupported finding.**
 
-| 6 | No issues | Passed | Passed / 9 | Both model versions agree with the human assessment that no defects are visible. |
+> Visible whitening is present on the bottom left and bottom right corners.
 
-| 7 | Multiple creases and card has been bent multiple times | Passed | Passed / 2 | New model identifies corner/edge wear and bending; human also reports repeated creases. Crease detection is not clearly established. |
+**Before · photo 20 · Edge wear · unsupported finding.**
 
-| 8 | Card has been painted on | Passed | Passed / 3 | New model correctly identifies the major alteration; additional corner/edge wear findings should be checked. |
+> Minor edge whitening is visible along the bottom edge and the lower portion of the left edge.
 
-| 9 | No issues | Passed | Passed / 8 | Both model versions agree with the human assessment that no defects are visible. |
+**After · photo 3 · Corner wear · present = false.**
 
-| 10 | No issues | Passed | Passed / 9 | Both model versions agree with the human assessment that no defects are visible. |
+> `"evidence": ""`
 
-| 11 | Photo too dark and blurry to grade | Failed | Rejected: photo failed basic quality check / — | Both versions reject the image; new model gives a specific quality-check explanation. |
+**After · photo 3 · Bending or creases · present = false.**
 
-| 12 | Edges and corners are damaged and the surface has scratches and creases | Passed | Passed / 1 | Strong qualitative match: new model identifies several defect types described by the human. Additional details need image verification. |
+> `"evidence": ""`
 
-| 13 | Slightly blurry and some glare | Failed | Passed / 9 | Status changed from reject to pass. Human note indicates blur/glare but does not explicitly say ungradable; classify as ambiguous pending review. |
+**After · photo 5 · Bending or creases · unsupported finding.**
 
-| 14 | Edges and corners are damaged and the card is held together by tape | Passed | Passed / 1 | New model detects several defects. It describes a damaged sleeve, while human reports tape holding the card; verify whether these are the same visible issue. |
+> A prominent horizontal crease is visible across the middle of the card, extending from the left edge.
 
-| 15 | Card only half visible, so ungradable | Failed | Rejected: full card outline could not be verified / None | Both versions reject; new model explains that the full card outline cannot be verified. |
+**After · photo 8 · HTTP 422.**
 
-| 16 | Corners and edges are worn, as well as surface scratches and multiple creases | Failed | Passed / 1 | New model accepts and detects the defects described by the human; old model rejected the image. |
+> The card has been heavily altered with paint, obscuring the original artwork and text, making it ineligible for a standard condition review.
 
-| 17 | No card, so ungradable | Passed | Rejected: full card outline could not be verified / image blurry / None | Important correction: new model rejects an image that the old model incorrectly passed despite noting that no card was present. |
+**After · photo 9 · HTTP 503.**
 
-| 18 | Heavy glare, so ungradable | Failed | Passed / 7 | New model accepts an image the human says is ungradable due to heavy glare; this is a quality-control failure. |
+> AI analysis is temporarily unavailable. Please try again in a few moments.
 
-| 19 | No card, so ungradable | Failed | Rejected: full card outline could not be verified / image blurry / None | Both versions reject the image; new model provides a quality-check explanation. |
+**After · photo 11 · HTTP 422.**
 
-| 20 | No issues, although the brightness is not really high | Failed | Passed / 8 | New model accepts an image the human described as having no issues; possible corner/edge whitening is an additional finding requiring verification. |
+> The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
 
-## 5. Interpretation of the results
+**After · photo 12 · HTTP 502.**
 
-The image-validation metric improves from 84.2% to 94.7% on the 19 clear cases. The most important positive change is image 17: the original model marked the image as Passed even though its own output noted that no Pokémon card was present, while the improved model rejects it. The improved model also accepts image 16 and image 20, which the human descriptions indicate are gradeable.
+> The AI service returned an invalid analysis. Please try again.
 
-A remaining failure is image 18. The human reference says that heavy glare makes the image ungradable, but the improved model marks it as Passed and returns a grade. This indicates that image-quality validation still needs improvement. Image 13 also needs a human decision on whether its blur and glare are severe enough to make it ungradable.
+**After · photo 13 · Corner wear · unsupported finding.**
 
-For defect detection, the new results show qualitative improvements on several cases. For example, the new model identifies corner whitening on image 1, detects multiple defect types on image 12, and identifies the extensive wear and crease on image 16. However, it still misses the corner damage and bending described by the human for image 3. On image 4, the AI describes a vertical crease while the human describes a horizontal crease; on image 5, the human reports a tear while the AI reports a horizontal crease. These should be checked against the original images before being classified as correct detections.
+> Minor whitening visible on the bottom-left and bottom-right corners.
 
-The new model reports possible additional corner/edge wear on image 13 and image 20, and additional surface or sleeve-related observations on some other images. These are candidate additional detections, not confirmed improvements, until a second human inspection verifies that the defects are actually visible.
+**After · photo 15 · HTTP 422.**
 
-## 6. Limitations and next evaluation steps
+> The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners.
 
-The human descriptions are free text rather than a fully structured, defect-by-defect ground-truth label set. Therefore, a reliable defect-level precision, recall or F1-score cannot yet be calculated from these data alone.
+**After · photo 17 · HTTP 422.**
 
-The gradeability metric is based on 19 unambiguous cases; image 13 is excluded pending clarification.
+> The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners.
+> The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
 
-The model's numerical card grades (1–9) cannot be evaluated against the supplied human reference because no human numerical grades were provided.
+**After · photo 19 · HTTP 422.**
 
-Additional AI findings must be independently verified before being counted as correct.
+> The full card outline could not be verified. Keep every edge and corner visible against a contrasting background, and check the selected corners.
+> The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
 
-For a controlled comparison of corner detection, rerun the same images with both manual and automatic corner detection, or clearly report the method used for each subset.
+**After · photo 20 · Corner wear · unsupported finding.**
 
-A stronger follow-up evaluation would create structured human labels for each defect category and have a second reviewer adjudicate disagreements and additional AI findings.
+> Visible whitening on the bottom left and bottom right corners.
 
-## 7. Conclusion
+**After · photo 20 · Edge wear · unsupported finding.**
 
-On image validation, the improved model performs better than the original model (18/19, 94.7% versus 16/19, 84.2%). The improved model corrects the false acceptance of an image containing no card and successfully accepts some images that the old model rejected despite visible card defects. Nevertheless, it still incorrectly accepts the heavily glared image 18. The defect-level results are promising in several cases, but additional findings and mismatched descriptions must be verified before claiming that the model consistently outperforms human inspection.
+> Minor edge whitening visible along the bottom edge.
+
+## Reproduction and customer evidence
+
+See the [evaluation instructions](../README.md) for reproduction and the raw records. The [per-photo results](per_image_results.csv) and [metric summary](metric_summary.csv) are generated from those records.
+
+The [reseller pilot](../reseller-pilot.md) still requires sessions with real resellers. Photo replay provides technical evidence only.
