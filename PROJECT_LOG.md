@@ -35,7 +35,7 @@
 
 3) # Interviews
 
-   We are sorry but we couldn’t do they short interviews with any card resellers as of this moment, we didn’t get a response to our email outreach yet. We will try to get this as soon as possible and put in on here as soon as we have the interviews.  
+   Our earlier email outreach received no response. We have no reseller interview findings to report. The [reseller pilot](evaluation/reseller-pilot.md) gives us a consistent test and a place to record evidence after people try the app.
    
 
 4) # Alternatives
