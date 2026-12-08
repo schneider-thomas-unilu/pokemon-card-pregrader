@@ -1,7 +1,7 @@
 import { MarkedDefects, PhotoObservations } from "./DefectFindings.jsx";
 import SellingRecommendation from "./SellingRecommendation.jsx";
 
-export default function ReviewResult({ result, photoUrl }) {
+export default function ReviewResult({ result, photos }) {
   const centering = result.centering;
   const grade = result.estimated_grade;
   const { card_identity: identity, defects } = result.vision;
@@ -14,6 +14,10 @@ export default function ReviewResult({ result, photoUrl }) {
           <i /> PHOTO CHECK PASSED
         </span>
       </div>
+
+      {result.photo?.views?.length > 1 && (
+        <p className="confidence-help">Photos submitted · {result.photo.views.join(" · ")}</p>
+      )}
 
       <article className="result-card grade-card">
         <div className="grade-heading">
@@ -47,7 +51,7 @@ export default function ReviewResult({ result, photoUrl }) {
 
       <SellingRecommendation grade={grade?.value} pricing={result.pricing} identity={identity} />
 
-      <MarkedDefects defects={defects} photoUrl={photoUrl} />
+      <MarkedDefects defects={defects} photos={photos} />
 
       <article className="result-card centering-card">
         <h3>Centering estimate</h3>

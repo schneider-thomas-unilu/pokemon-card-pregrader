@@ -90,7 +90,8 @@ The application uses Google's Gemini API for photo eligibility, card identificat
 - The model can be changed through the `GEMINI_MODEL` environment variable in `app/.env`.
 - Alternative models, including Gemini 3.5 and 3.1, have also been used for testing.
 - Gemini availability and API quotas may affect whether an analysis request succeeds.
-- Submitting an analysis sends a photo that passes local checks to Gemini.
+- A transient Gemini error or timeout switches the review to the configured fallback model. The review waits up to 105 seconds for Gemini and up to 20 more seconds for optional pricing. If pricing times out, the condition review is still shown.
+- Submitting an analysis sends the front photo and any optional back or right-side photos to Gemini after local checks.
 - Photos sent for analysis are not stored by this application.
 
 The browser can place editable corners before submission. Completing a review requires a Gemini API key.
@@ -152,15 +153,17 @@ Set `CARD_PRICING_KEY` in `app/.env` to fetch raw market prices from PokéWallet
 
 ## MVP scope and limitations
 
-- Supports JPEG, PNG, and WebP uploads, with a default 10 MB upload limit.
+- Supports JPEG, PNG, and WebP uploads, with a default 10 MB limit per photo.
 - Performs basic image size, exposure, and focus checks and provides retake guidance.
 - Supports selecting an existing image or using a live camera preview. Camera access requires browser permission and HTTPS or localhost.
+- Select **Front** to add the required photo, then review the corner handles. **Back** and **Right side** are optional. A level view of the right edge can show bends that are hard to see from the front. Each view can be replaced or removed separately.
 - The browser preselects four outside and four inner printed-border corners for upright or sideways cards. If detection is uncertain, it places estimated handles. Drag any corner to refine it, or use **Reset corners** to restore the initial placement.
 - The application rectifies perspective and estimates opposing border ratios from the selected landmarks.
 - Gemini checks photo eligibility and returns the printed card name, language, expansion and number when identifiable, plus possible visible defects, locations, severity, and confidence.
 - The backend contains its own Gemini prompt, defect categories, response schema, and centering implementation. The separate experiment is not included in the app's Docker build context or runtime.
 - Photo-quality and eligibility failures show retake guidance. Provider request errors show an application error message.
 - The report presents photo quality, card outline, centering estimates, and whether condition observations were performed.
+- Under **AI-detected defect locations**, select any submitted view to see its numbered markers. The same number identifies the defect across photos and in the findings list.
 - The MVP does not assign a numerical grade because it does not have a calibrated grading model or validated grading thresholds.
 - Model-reported confidence is not calibrated. Photo quality, lighting, viewing angle, and manual landmark selection can affect the results.
 
@@ -176,4 +179,4 @@ The application does not authenticate cards or provide an official grade or fina
 
 4. **Unvalidated AI observations:** Gemini may miss defects or identify defects that are not present. Confidence values are not calibrated probabilities, and the application does not provide an official grade.
 
-5. **Single-photo limitations:** A front-facing photo cannot reveal every bend, crease, or defect, particularly on the reverse side or when damage is visible only from an angle.
+5. **View limitations:** A front-facing photo can miss wear on the back and bending visible only from the edge. Additional views can show more evidence. Hidden defects can still be missed.

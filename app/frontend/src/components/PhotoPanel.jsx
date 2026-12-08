@@ -2,44 +2,101 @@ import { useRef, useState } from "react";
 import CameraDialog from "./CameraDialog.jsx";
 import PhotoEditor from "./PhotoEditor.jsx";
 
-export default function PhotoPanel({ previewUrl, borders, onPhotoChange, onBordersChange }) {
+const views = {
+  front: {
+    label: "Front",
+    instruction: "Photograph the front straight on with all four corners visible.",
+  },
+  back: {
+    label: "Back",
+    instruction: "Photograph the back straight on to show wear, scratches, or creases.",
+  },
+  side: {
+    label: "Right side",
+    instruction: "Hold the camera level with the card’s right edge so its full profile is visible.",
+  },
+};
+
+export default function PhotoPanel({ photos, borders, onPhotoChange, onBordersChange }) {
   const uploadInput = useRef(null);
-  const [cameraOpen, setCameraOpen] = useState(false);
+  const [selectedView, setSelectedView] = useState("front");
+  const [cameraView, setCameraView] = useState(null);
+  const { label, instruction } = views[selectedView];
+  const selectedPhoto = photos[selectedView];
 
   function chooseFile(event) {
     const selected = event.target.files?.[0];
     event.target.value = "";
-    if (selected) onPhotoChange(selected);
+    if (selected) onPhotoChange(selectedView, selected);
   }
 
   return (
     <section className="panel photo-panel">
       <div className="photo-heading">
-        <p className="photo-formats">JPG, PNG or WebP · front of card</p>
-        {previewUrl && (
-          <button type="button" className="change-photo" onClick={() => onPhotoChange(null)}>
-            Change photo
-          </button>
-        )}
+        <p className="photo-formats">JPG, PNG or WebP</p>
       </div>
 
-      {previewUrl ? (
-        <PhotoEditor key={previewUrl} previewUrl={previewUrl} borders={borders} onBordersChange={onBordersChange} />
-      ) : (
-        <div className="dropzone">
-          <span className="upload-icon">↑</span>
-          <strong>Choose how to add your card</strong>
-          <span>Front-facing, evenly lit, fully in view</span>
-          <div className="photo-actions">
-            <button type="button" className="browse" onClick={() => uploadInput.current?.click()}>↑ &nbsp; Upload a photo</button>
-            <button type="button" className="camera-button" onClick={() => setCameraOpen(true)}>▣ &nbsp; Take a picture</button>
-          </div>
-          <span className="photo-hint">A clear, straight-on photo helps make the review more useful.</span>
+      <div className="photo-views" role="group" aria-label="Card photo views">
+        {Object.entries(views).map(([view, { label: viewLabel }]) => (
+          <button
+            type="button"
+            className="photo-view"
+            key={view}
+            aria-pressed={selectedView === view}
+            onClick={() => setSelectedView(view)}
+          >
+            <span className={`photo-view-icon photo-view-icon--${view}`} aria-hidden="true" />
+            <strong>{viewLabel}</strong>
+            <small>{photos[view] ? "Added" : view === "front" ? "Required" : "Optional"}</small>
+          </button>
+        ))}
+      </div>
+
+      {photos.front && (
+        <div hidden={selectedView !== "front"}>
+          <PhotoEditor
+            key={photos.front.url}
+            previewUrl={photos.front.url}
+            borders={borders}
+            onBordersChange={onBordersChange}
+          />
+        </div>
+      )}
+      {selectedView !== "front" && selectedPhoto && (
+        <div className="image-stage">
+          <img src={selectedPhoto.url} alt={`${label} view of the card`} />
         </div>
       )}
 
+      <div className={selectedPhoto ? "photo-view-actions" : "dropzone"}>
+        {!selectedPhoto && (
+          <>
+            <strong>Add the {label.toLowerCase()} photo</strong>
+            <span>{instruction}</span>
+          </>
+        )}
+        <div className="photo-actions">
+          <button type="button" className="browse" onClick={() => uploadInput.current?.click()}>
+            {selectedPhoto ? "Replace photo" : "Upload a photo"}
+          </button>
+          <button type="button" className="camera-button" onClick={() => setCameraView(selectedView)}>
+            Take a picture
+          </button>
+          {selectedPhoto && (
+            <button type="button" className="change-photo" onClick={() => onPhotoChange(selectedView, null)}>
+              Remove photo
+            </button>
+          )}
+        </div>
+      </div>
+
       <input ref={uploadInput} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseFile} />
-      <CameraDialog open={cameraOpen} onCapture={onPhotoChange} onClose={() => setCameraOpen(false)} />
+      <CameraDialog
+        open={cameraView !== null}
+        viewLabel={views[cameraView]?.label}
+        onCapture={(file) => onPhotoChange(cameraView, file)}
+        onClose={() => setCameraView(null)}
+      />
     </section>
   );
 }

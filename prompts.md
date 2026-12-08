@@ -76,3 +76,36 @@
 47. why is the evaluation only for 15 pairs
 48. how can i make the 20 pair run
 49. can you commit the changes each change with their own commit
+50. what i want you to add is on the place where you can add the picture 3 icons, one is for the picture of the card from the front, when you select the second it is from the back and the thirs is a picture from the right to detect bending, also I want you to make the back picture and side picture optional
+51. also update the prompt then, so depending on how many pictures are send , that it also evaluates the back and side if provided.
+52. does it send the 3 pictures at the same time is that possible
+53. can you make it that the defects are shown just like with the fronmt pic
+54. content.js:9 [Violation] Permissions policy violation: unload is not allowed in this document.\
+    t @ content.js:9\
+    value @ content.js:9\
+    19.@browser-services/messenger/Content @ content.js:9\
+    o @ content.js:9\
+    e @ content.js:9\
+    (anonymous) @ content.js:9\
+    content-safety.js:9 [Violation] Permissions policy violation: unload is not allowed in this document.\
+    t @ content-safety.js:9\
+    value @ content-safety.js:9\
+    80.@browser-services/messenger/Content @ content-safety.js:9\
+    o @ content-safety.js:9\
+    e @ content-safety.js:9\
+    76.content/search/engines/SearchEngine @ content-safety.js:9\
+    o @ content-safety.js:9\
+    83.content/search/engines/Ask @ content-safety.js:9\
+    o @ content-safety.js:9\
+    (anonymous) @ content-safety.js:9\
+    2.browser_accessors/extensionAccessor @ content-safety.js:9\
+    o @ content-safety.js:9\
+    e @ content-safety.js:9\
+    (anonymous) @ content-safety.js:9\
+    background.js:26 This page uses Chrome's Built-In AI features (LanguageDetector)! We're always improving our models; please submit your feedback here: https\://issues.chromium.org/issues/new?component=1583316\
+    (index):1 Uncaught (in promise) Error: Could not establish connection. Receiving end does not exist.\
+    (index):1 Uncaught (in promise) Error: A listener indicated an asynchronous response by returning true, but the message channel closed before a response was received\
+    content.js:301 [Violation] Permissions policy violation: unload is not allowed in this document.\
+    (anonymous) @ content.js:301\
+55. iconstantly get 504 when trying the app
+56. create a commit message and push

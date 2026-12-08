@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 const defectLabels = {
   corner_wear: "Corner wear",
   edge_wear: "Edge wear",
@@ -6,7 +8,11 @@ const defectLabels = {
   other_visible_issue: "Other visible issue",
 };
 
-export function MarkedDefects({ defects, photoUrl }) {
+const viewLabels = { front: "Front", back: "Back", side: "Right side" };
+
+export function MarkedDefects({ defects, photos }) {
+  const [selectedView, setSelectedView] = useState("front");
+  const views = Object.keys(viewLabels).filter((view) => photos?.[view]?.url);
   const detectedDefects = Object.entries(defects)
     .filter(([, defect]) => defect.present)
     .map(([type, defect], index) => ({
@@ -21,56 +27,65 @@ export function MarkedDefects({ defects, photoUrl }) {
               point.x >= 0 &&
               point.x <= 1000 &&
               point.y >= 0 &&
-              point.y <= 1000
+              point.y <= 1000 &&
+              views.includes(point.view ?? "front")
           )
         : [],
     }));
 
-  const markers = detectedDefects.flatMap((item) =>
-    item.locations.map((point) => ({
-      number: item.number,
-      x: point.x,
-      y: point.y,
-    }))
-  );
+  const markersByView = Object.fromEntries(views.map((view) => [
+    view,
+    detectedDefects.flatMap((item) => item.locations
+      .filter((point) => (point.view ?? "front") === view)
+      .map(({ x, y }) => ({ number: item.number, x, y }))),
+  ]));
 
   return (
     <article className="result-card marked-photo-card">
       <h3>AI-detected defect locations</h3>
 
       <p>
-        Numbered markers show where the AI identified possible defects.
-        Locations are AI estimates and may not be exact.
+        Numbered markers show where the AI found possible defects.
+        The numbers match the findings below.
       </p>
 
-      {photoUrl && (
-        <div className="marked-photo">
-          <img
-            src={photoUrl}
-            alt="Card photo with AI defect location markers"
-          />
-
-          {markers.map((marker, index) => (
-            <span
-              key={`${marker.number}-${index}`}
-              className="defect-marker"
-              style={{
-                left: `${marker.x / 10}%`,
-                top: `${marker.y / 10}%`,
-              }}
-              title={`Defect ${marker.number}`}
+      {views.length > 1 && (
+        <div className="marked-view-controls" role="group" aria-label="Defect photo views">
+          {views.map((view) => (
+            <button
+              type="button"
+              key={view}
+              className="photo-view"
+              aria-pressed={selectedView === view}
+              onClick={() => setSelectedView(view)}
             >
-              {marker.number}
-            </span>
+              {viewLabels[view]}
+              <small>{markersByView[view].length} marked</small>
+            </button>
           ))}
         </div>
       )}
 
-      {markers.length === 0 && (
-        <p className="no-markers">
-          No defect locations were provided by the AI.
-        </p>
-      )}
+      {views.map((view) => (
+        <div key={view} hidden={selectedView !== view}>
+          <div className="marked-photo">
+            <img src={photos[view].url} alt={`${viewLabels[view]} photo with AI defect location markers`} />
+            {markersByView[view].map((marker, index) => (
+              <span
+                key={`${marker.number}-${index}`}
+                className="defect-marker"
+                style={{ left: `${marker.x / 10}%`, top: `${marker.y / 10}%` }}
+                title={`Defect ${marker.number}`}
+              >
+                {marker.number}
+              </span>
+            ))}
+          </div>
+          {markersByView[view].length === 0 && (
+            <p className="no-markers">No defect locations were marked on this view.</p>
+          )}
+        </div>
+      ))}
 
       <div className="marked-defect-list">
         {detectedDefects.length > 0 ? (
@@ -88,7 +103,7 @@ export function MarkedDefects({ defects, photoUrl }) {
                   Severity: {item.defect.severity}
                   {item.locations.length === 0
                     ? " · No location provided"
-                    : ` · ${item.locations.length} location(s) marked`}
+                    : ` · Marked on ${[...new Set(item.locations.map((point) => viewLabels[point.view ?? "front"]))].join(", ")}`}
                 </small>
               </div>
             </div>

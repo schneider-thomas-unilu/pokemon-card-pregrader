@@ -99,7 +99,51 @@ Never guess a price.
 """
 
 
-def gemini_response_schema() -> dict:
+def gemini_review_prompt(*, has_back: bool, has_right_edge: bool) -> str:
+    """Include condition checks only for the views attached to this request."""
+    if not has_back and not has_right_edge:
+        return GEMINI_PROMPT
+
+    views = ["front"]
+    checks = []
+    if has_back:
+        views.append("back")
+        checks.append(
+            "Back: Inspect the reverse surface, all four corners, and the perimeter for "
+            "whitening, edge wear, scratches, creases, and other visible damage. "
+            "Report a supported defect even if it is absent from the front."
+        )
+    if has_right_edge:
+        views.append("right edge")
+        checks.append(
+            "Right edge: Follow the card's outline along its full length. Look for bowing, "
+            "warping, kinks, or folds that visibly depart from a flat plane. Use this evidence "
+            "for card_bending even if the front appears flat. Camera tilt, shadows, or apparent "
+            "edge thickness alone are insufficient evidence of bending."
+        )
+
+    return "\n".join([
+        GEMINI_PROMPT,
+        "REVIEW OF SUBMITTED VIEWS:",
+        f"Submitted photo views: {', '.join(views)}.",
+        "The first image is the front. Use it alone for eligibility and card identification. "
+        "Treat the enlarged edge detail, if attached, as part of the front view.",
+        "Evaluate each listed view for condition. An unclear optional view provides no evidence "
+        "and does not affect whether the front is eligible. Ignore an optional view if it clearly "
+        "shows another card. Do not infer damage from views that are missing.",
+        *checks,
+        "Combine evidence across views into one result per defect category. A defect visible from "
+        "multiple views counts once. In each positive result, identify which view supports it. "
+        "For each location, set view to front, back, or side (right edge) according to the "
+        "photo that shows that point. Use only view values enabled in the response schema. "
+        "Measure x and y from 0 to 1000 relative to the entire selected photo. Map any "
+        "locations from the enlarged detail back to the original front photo. "
+        "Return up to three total locations per defect category, prioritizing different "
+        "views when they add evidence. Leave locations empty if there is no reliable point.",
+    ])
+
+
+def gemini_response_schema(*, location_views: tuple[str, ...] = ("front",)) -> dict:
     """Return the JSON schema expected from Gemini."""
 
     location_schema = {
@@ -110,6 +154,9 @@ def gemini_response_schema() -> dict:
         },
         "required": ["x", "y"],
     }
+    if len(location_views) > 1:
+        location_schema["properties"]["view"] = {"type": "STRING", "enum": list(location_views)}
+        location_schema["required"].append("view")
 
     eligibility_schema = {
         "type": "OBJECT",

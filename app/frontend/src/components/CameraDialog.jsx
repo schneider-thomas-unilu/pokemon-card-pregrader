@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export default function CameraDialog({ open, onCapture, onClose }) {
+export default function CameraDialog({ open, viewLabel, onCapture, onClose }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [error, setError] = useState("");
@@ -77,7 +77,7 @@ export default function CameraDialog({ open, onCapture, onClose }) {
     <div className="camera-backdrop">
       <section className="camera-dialog" role="dialog" aria-modal="true" aria-labelledby="camera-title">
         <div className="camera-heading">
-          <h2 id="camera-title">Take a card photo</h2>
+          <h2 id="camera-title">Take a photo · {viewLabel}</h2>
           <button type="button" aria-label="Close camera" onClick={close}>×</button>
         </div>
         {error ? <p className="camera-error" role="alert">{error}</p> : <video ref={videoRef} autoPlay playsInline muted />}

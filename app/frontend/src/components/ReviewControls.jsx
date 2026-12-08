@@ -32,7 +32,7 @@ export default function ReviewControls({ busy, hasPhoto }) {
           {busy ? "Building your review…" : "Build my card review"} <span>↗</span>
         </button>
         <p className="privacy-note">
-          Your photo is sent to Google Gemini for AI condition analysis.
+          Photos you add are sent to Google Gemini for AI condition analysis.
           This is a visual guide, not a professional grade.
         </p>
       </section>

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import time
 import base64
@@ -19,8 +20,8 @@ from ..services.card_pricing import lookup_card_prices
 from ..services.photo_quality import detail_problem, has_pixel_grid, has_visible_outline
 from ..services.gemini_contract import (
     DEFECT_TYPES,
-    GEMINI_PROMPT,
     gemini_response_schema,
+    gemini_review_prompt,
 )
 
 router = APIRouter(prefix="/api")
@@ -35,6 +36,9 @@ GEMINI_RETRY_DELAY_SECONDS = float(
 )
 
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+GEMINI_REVIEW_TIMEOUT_SECONDS = 105
+PRICING_TIMEOUT_SECONDS = 20
+GEMINI_TIMEOUT_MESSAGE = "The AI analysis took too long to complete. Please try again."
 
 
 def _read_points(value: str, label: str) -> tuple[tuple[float, float], ...]:
@@ -165,6 +169,7 @@ def _reflection_reasons(card: Image.Image, mask: Image.Image, card_pixels: int) 
 
 def _analyze_with_gemini(
     image_bytes: bytes, mime_type: str, edge_detail: bytes | None = None,
+    back_image: bytes | None = None, side_image: bytes | None = None,
 ) -> dict[str, Any]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
@@ -180,13 +185,19 @@ def _analyze_with_gemini(
     if fallback_model and fallback_model != primary_model:
         models.append(fallback_model)
 
+    location_views = tuple(
+        view for view, photo in (("front", image_bytes), ("back", back_image), ("side", side_image))
+        if photo is not None
+    )
     encoded_image = base64.b64encode(image_bytes).decode("ascii")
     payload = {
         "contents": [
             {
                 "role": "user",
                 "parts": [
-                    {"text": GEMINI_PROMPT},
+                    {"text": gemini_review_prompt(
+                        has_back=back_image is not None, has_right_edge=side_image is not None,
+                    )},
                     {"inlineData": {"mimeType": mime_type, "data": encoded_image}},
                 ],
             }
@@ -194,7 +205,7 @@ def _analyze_with_gemini(
         "generationConfig": {
             "temperature": 0,
             "responseMimeType": "application/json",
-            "responseSchema": gemini_response_schema(),
+            "responseSchema": gemini_response_schema(location_views=location_views),
         },
     }
     if edge_detail:
@@ -202,7 +213,7 @@ def _analyze_with_gemini(
             {"text": (
                 "The next image shows enlarged bands from the upper and lower edges "
                 "of the same card, in that order. Use it to inspect the corners and "
-                "edge contour. Report defect locations in the first image only."
+                "edge contour. Map locations from this detail back to the original front photo."
             )},
             {"inlineData": {
                 "mimeType": "image/jpeg",
@@ -210,7 +221,21 @@ def _analyze_with_gemini(
             }},
         ])
 
+    parts = payload["contents"][0]["parts"]
+    for photo, label in (
+        (back_image, "Card back."),
+        (side_image, "Right-edge profile."),
+    ):
+        if photo is not None:
+            parts.extend([
+                {"text": label},
+                {"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(photo).decode("ascii")}},
+            ])
+    deadline = time.monotonic() + GEMINI_REVIEW_TIMEOUT_SECONDS
+    attempt_timeout = float(os.getenv("API_TIMEOUT_SECONDS", "45"))
+    request_body = json.dumps(payload).encode("utf-8")
     for model_index, model in enumerate(models):
+        has_fallback = model_index < len(models) - 1
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
             + urllib.parse.quote(model, safe="")
@@ -218,9 +243,14 @@ def _analyze_with_gemini(
         )
 
         for attempt in range(1, GEMINI_MAX_ATTEMPTS + 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise HTTPException(status_code=503, detail=GEMINI_TIMEOUT_MESSAGE)
+            # Keep some of the review budget for the fallback model.
+            timeout = min(attempt_timeout, remaining / 2 if has_fallback else remaining)
             request = urllib.request.Request(
                 url,
-                data=json.dumps(payload).encode("utf-8"),
+                data=request_body,
                 headers={
                     "Content-Type": "application/json",
                     "X-goog-api-key": api_key,
@@ -231,7 +261,7 @@ def _analyze_with_gemini(
             try:
                 with urllib.request.urlopen(
                     request,
-                    timeout=int(os.getenv("API_TIMEOUT_SECONDS", "45")),
+                    timeout=timeout,
                 ) as response:
                     response_body = json.loads(response.read())
 
@@ -334,6 +364,7 @@ def _analyze_with_gemini(
                             "Present defects must have a non-none severity."
                         )
 
+                    verified_locations = []
                     for point in locations:
                         if not isinstance(point, dict):
                             raise ValueError("Invalid defect location point.")
@@ -350,6 +381,10 @@ def _analyze_with_gemini(
                             or not 0 <= y <= 1000
                         ):
                             raise ValueError("Defect coordinates must be integers from 0 to 1000.")
+                        if len(location_views) > 1 and point.get("view") not in location_views:
+                            continue
+                        verified_locations.append(point)
+                    item["locations"] = verified_locations
 
                 return result
 
@@ -399,13 +434,18 @@ def _analyze_with_gemini(
                 ) from error
 
             if attempt < GEMINI_MAX_ATTEMPTS:
+                if has_fallback:
+                    break
                 delay = GEMINI_RETRY_DELAY_SECONDS * (2 ** (attempt - 1))
-                time.sleep(delay)
+                time.sleep(min(delay, max(0, deadline - time.monotonic())))
 
-        if model_index < len(models) - 1:
+        if has_fallback:
             logger.warning(
                 "Primary Gemini model failed; trying configured fallback model."
             )
+
+    if time.monotonic() >= deadline:
+        raise HTTPException(status_code=503, detail=GEMINI_TIMEOUT_MESSAGE)
 
     raise HTTPException(
         status_code=503,
@@ -497,31 +537,53 @@ def _edge_detail(image: Image.Image, corners: tuple[tuple[float, float], ...]) -
     return output.getvalue()
 
 
+async def _read_photo(upload: UploadFile, label: str = "Image") -> tuple[bytes, str, Image.Image]:
+    image_bytes = await upload.read(MAX_UPLOAD_BYTES + 1)
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413, detail=f"{label} exceeds the {MAX_UPLOAD_MB} MB upload limit."
+        )
+    invalid_format = ("Upload a valid JPEG, PNG, or WebP image." if label == "Image"
+                      else f"Upload a valid JPEG, PNG, or WebP for the {label.lower()}.")
+    try:
+        with Image.open(BytesIO(image_bytes)) as source:
+            image_format = source.format
+            if image_format not in ALLOWED_FORMATS:
+                raise HTTPException(status_code=415, detail=invalid_format)
+            if source.width * source.height > 30_000_000:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"{label} resolution exceeds the 30-megapixel limit.",
+                )
+            image = ImageOps.exif_transpose(source).convert("RGB")
+    except (UnidentifiedImageError, OSError) as error:
+        raise HTTPException(status_code=415, detail=invalid_format) from error
+    return image_bytes, ALLOWED_FORMATS[image_format], image
+
+
+async def _read_optional_photo(upload: UploadFile | None, label: str) -> bytes | None:
+    if upload is None:
+        return None
+    _, _, image = await _read_photo(upload, label)
+
+    def encode():
+        image.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+        output = BytesIO()
+        image.save(output, format="JPEG", quality=90)
+        return output.getvalue()
+
+    return await run_in_threadpool(encode)
+
+
 @router.post("/analyze")
 async def analyze_card(
     image_file: Annotated[UploadFile, File()],
     card_corners: Annotated[str, Form()],
     inner_corners: Annotated[str, Form()],
+    back_image_file: Annotated[UploadFile | None, File()] = None,
+    side_image_file: Annotated[UploadFile | None, File()] = None,
 ) -> dict[str, Any]:
-    image_bytes = await image_file.read(MAX_UPLOAD_BYTES + 1)
-    if len(image_bytes) > MAX_UPLOAD_BYTES:
-        raise HTTPException(
-            status_code=413, detail=f"Image exceeds the {MAX_UPLOAD_MB} MB upload limit."
-        )
-    try:
-        with Image.open(BytesIO(image_bytes)) as source:
-            image_format = source.format
-            if source.width * source.height > 30_000_000:
-                raise HTTPException(
-                    status_code=413,
-                    detail="Image resolution exceeds the 30-megapixel limit.",
-                )
-            image = ImageOps.exif_transpose(source).convert("RGB")
-    except (UnidentifiedImageError, OSError) as error:
-        raise HTTPException(status_code=415, detail="Upload a valid JPEG, PNG, or WebP image.") from error
-    if image_format not in ALLOWED_FORMATS:
-        raise HTTPException(status_code=415, detail="Upload a valid JPEG, PNG, or WebP image.")
-
+    image_bytes, mime_type, image = await _read_photo(image_file)
     corners = _read_points(card_corners, "Card corners")
     retake_reasons = await run_in_threadpool(_quality_gate, image, corners)
     if retake_reasons:
@@ -538,13 +600,22 @@ async def analyze_card(
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
+    back_image = await _read_optional_photo(back_image_file, "Back photo")
+    side_image = await _read_optional_photo(side_image_file, "Right-side photo")
     edge_detail = await run_in_threadpool(_edge_detail, image, corners)
-    vision = await run_in_threadpool(
-        _analyze_with_gemini,
-        image_bytes,
-        ALLOWED_FORMATS[image_format],
-        edge_detail,
-    )
+    try:
+        async with asyncio.timeout(GEMINI_REVIEW_TIMEOUT_SECONDS):
+            vision = await run_in_threadpool(
+                _analyze_with_gemini,
+                image_bytes,
+                mime_type,
+                edge_detail,
+                back_image,
+                side_image,
+            )
+    except TimeoutError as error:
+        logger.warning("Gemini exceeded the review time limit.")
+        raise HTTPException(status_code=503, detail=GEMINI_TIMEOUT_MESSAGE) from error
 
     eligibility = vision["eligibility"]
 
@@ -563,11 +634,23 @@ async def analyze_card(
         )
 
     estimated_grade = _estimate_grade(centering, vision)
-    pricing = await run_in_threadpool(lookup_card_prices, vision.get("card_identity"))
+    try:
+        async with asyncio.timeout(PRICING_TIMEOUT_SECONDS):
+            pricing = await run_in_threadpool(lookup_card_prices, vision.get("card_identity"))
+    except TimeoutError:
+        logger.warning("Market pricing exceeded the review time limit.")
+        pricing = {"message": "Market pricing took too long to load."}
+    submitted_views = [
+        label for label, photo in (("front", image_bytes), ("back", back_image), ("right side", side_image))
+        if photo is not None
+    ]
     result: dict[str, Any] = {
         "estimated_grade": estimated_grade,
         "pricing": pricing,
-        "photo": {"width": image.width, "height": image.height, "quality": "passed_basic_checks"},
+        "photo": {
+            "width": image.width, "height": image.height,
+            "quality": "passed_basic_checks", "views": submitted_views,
+        },
         "card_corners": corners,
         "inner_corners": inner,
         "centering": centering,
@@ -606,7 +689,7 @@ async def analyze_card(
             {
                 "factor": "Visible condition",
                 "explanation": (
-                    "Gemini reviews this photo for possible visible wear and "
+                    "Gemini reviews the submitted views for possible visible wear and "
                     "reports evidence with model-reported confidence. "
                     "This confidence is not calibrated."
                 ),
@@ -622,12 +705,12 @@ async def analyze_card(
             "The deduction rules are prototype heuristics and have not been "
             "calibrated against professional grading results. AI may miss "
             "defects, and hidden or angle-dependent damage cannot be assessed "
-            "from one photo. This is not an official grade or prediction."
+            "outside the submitted views. This is not an official grade or prediction."
         ),
         "limitations": [
             "The numerical grade is an experimental heuristic, not a validated professional grading prediction.",
             "This is a preliminary photo-based aid, not an official grade or authentication.",
-            "Only visible areas in this photo can be assessed; hidden or angle-dependent defects may be missed.",
+            "Only visible areas in the submitted views can be assessed. Hidden or angle-dependent defects may be missed.",
             "Centering is estimated from manually selected corners; inaccurate landmarks, glare, perspective, or an unclear printed border can affect the result.",
         ],
     }

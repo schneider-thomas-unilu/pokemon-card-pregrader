@@ -1,10 +1,12 @@
-export async function analyzeCard(file, { outer, inner }) {
+export async function analyzeCard(file, { outer, inner }, { back, side, signal } = {}) {
   const data = new FormData();
   data.append("image_file", file);
   data.append("card_corners", JSON.stringify(outer));
   data.append("inner_corners", JSON.stringify(inner));
+  if (back) data.append("back_image_file", back);
+  if (side) data.append("side_image_file", side);
 
-  const response = await fetch("/api/analyze", { method: "POST", body: data });
+  const response = await fetch("/api/analyze", { method: "POST", body: data, signal });
   const responseText = await response.text();
   let body = null;
   if (responseText) {
@@ -36,7 +38,8 @@ export async function analyzeCard(file, { outer, inner }) {
       413: "This photo is too large to upload. Choose a smaller image and try again.",
       415: "This photo format isn’t supported. Use a JPEG, PNG, or WebP image.",
       502: "The optional photo-analysis provider could not complete the request. Please try again later.",
-      503: "The optional photo-analysis service is not configured right now.",
+      503: "The analysis service is temporarily unavailable. Please try again.",
+      504: "The review timed out before it could finish. Please try again.",
     };
     throw new Error(
       statusMessages[response.status]
