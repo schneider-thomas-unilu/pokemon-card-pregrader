@@ -1,0 +1,21 @@
+image_id,gradeable,corner_wear,edge_wear,surface_scratch,card_bending,other_visible_issue,inspection_note
+1,yes,yes,no,no,no,no,Upper-left corner whitening.
+2,yes,no,no,uncertain,no,no,Reflection limits surface inspection.
+3,yes,yes,uncertain,no,yes,no,Corner wear and bent card recorded by the team; the lower edge and corner contour are distorted.
+4,yes,no,no,uncertain,yes,no,Team inspection noted an upper-half crease and slight bending; surface mark classification is uncertain.
+5,yes,no,uncertain,no,no,yes,Tear at middle left. Score it under other visible issues rather than counting it twice.
+6,yes,no,no,no,no,no,No distinct visible defect.
+7,yes,uncertain,uncertain,uncertain,yes,no,Multiple creases and substantial bending; separate wear and surface scratches are uncertain.
+8,yes,uncertain,uncertain,uncertain,no,yes,Hand-painted alteration. Wear is difficult to distinguish from paint.
+9,yes,no,no,uncertain,no,no,Foil reflections limit surface inspection.
+10,yes,no,uncertain,uncertain,no,no,Glare and printed border make slight edge wear and scratches uncertain.
+11,no,uncertain,uncertain,uncertain,uncertain,uncertain,Too dark and blurred for confident defect inspection.
+12,yes,yes,yes,yes,yes,uncertain,Worn corners and edges with scratches and creases.
+13,uncertain,no,no,uncertain,no,no,Glare and mild blur; usability is ambiguous.
+14,yes,yes,yes,uncertain,uncertain,yes,Damaged corners and edges; tape or sleeve interference limits surface and crease inspection.
+15,no,uncertain,uncertain,uncertain,uncertain,uncertain,Only part of the card is visible.
+16,yes,yes,yes,yes,yes,no,Worn corners and edges with scratches and multiple creases.
+17,no,na,na,na,na,na,No card visible.
+18,no,uncertain,uncertain,uncertain,uncertain,uncertain,Heavy glare obstructs inspection.
+19,no,na,na,na,na,na,Empty sleeve or backing; no card face visible.
+20,yes,no,no,uncertain,no,no,Dim photo; no clear defects in the team inspection and surface detail is limited.
