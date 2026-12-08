@@ -163,7 +163,9 @@ def _reflection_reasons(card: Image.Image, mask: Image.Image, card_pixels: int) 
 
 
 
-def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
+def _analyze_with_gemini(
+    image_bytes: bytes, mime_type: str, edge_detail: bytes | None = None,
+) -> dict[str, Any]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise HTTPException(
@@ -195,6 +197,18 @@ def _analyze_with_gemini(image_bytes: bytes, mime_type: str) -> dict[str, Any]:
             "responseSchema": gemini_response_schema(),
         },
     }
+    if edge_detail:
+        payload["contents"][0]["parts"].extend([
+            {"text": (
+                "The next image shows enlarged bands from the upper and lower edges "
+                "of the same card, in that order. Use it to inspect the corners and "
+                "edge contour. Report defect locations in the first image only."
+            )},
+            {"inlineData": {
+                "mimeType": "image/jpeg",
+                "data": base64.b64encode(edge_detail).decode("ascii"),
+            }},
+        ])
 
     for model_index, model in enumerate(models):
         url = (
@@ -466,6 +480,23 @@ def _estimate_grade(
     }
 
 
+def _edge_detail(image: Image.Image, corners: tuple[tuple[float, float], ...]) -> bytes:
+    xs, ys = zip(*corners)
+    padding = round(min(max(xs) - min(xs), max(ys) - min(ys)) * 0.035)
+    crop = image.crop((
+        max(0, math.floor(min(xs)) - padding), max(0, math.floor(min(ys)) - padding),
+        min(image.width, math.ceil(max(xs)) + padding), min(image.height, math.ceil(max(ys)) + padding),
+    ))
+    crop.thumbnail((1440, 1920), Image.Resampling.LANCZOS)
+    band = max(1, round(crop.height * 0.25))
+    detail = Image.new("RGB", (crop.width, 2 * band + 12), "#707070")
+    detail.paste(crop.crop((0, 0, crop.width, band)), (0, 0))
+    detail.paste(crop.crop((0, crop.height - band, crop.width, crop.height)), (0, band + 12))
+    output = BytesIO()
+    detail.save(output, format="JPEG", quality=94)
+    return output.getvalue()
+
+
 @router.post("/analyze")
 async def analyze_card(
     image_file: Annotated[UploadFile, File()],
@@ -507,10 +538,12 @@ async def analyze_card(
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
+    edge_detail = await run_in_threadpool(_edge_detail, image, corners)
     vision = await run_in_threadpool(
         _analyze_with_gemini,
         image_bytes,
         ALLOWED_FORMATS[image_format],
+        edge_detail,
     )
 
     eligibility = vision["eligibility"]

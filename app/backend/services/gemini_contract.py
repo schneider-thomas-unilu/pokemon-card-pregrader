@@ -48,6 +48,12 @@ Do not use defect findings to override a failed eligibility check.
 DEFECT CHECKS:
 
 Inspect for visible corner wear, edge wear, surface scratches, and card bending.
+Before marking a category absent, inspect all four corners and the full perimeter
+individually, then scan the card face. Look for localized whitening, fraying,
+flattened or lifted corners, and folds entering from an edge even if most of the
+card looks clean. Compare opposite edges and adjacent corners. A visible localized
+kink, lifted corner with a distorted edge, or crease that breaks the border is
+evidence of deformation even if the rest of the front face appears flat.
 For card_bending, report only visible creases, folds, or warping. Do not infer
 a bend from perspective, a hand holding the card, or reflections. A single
 front photo cannot rule out hidden bends.
