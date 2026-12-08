@@ -39,13 +39,15 @@
 25. [https://pokewallet.io/api-docs](https://pokewallet.io/api-docs)
 
     I added an api key for this website for pokemon card pricing, in the sugegstions add the price comparision with the suggestion if you should sell it and where
+
 26. the pricing comparison doesnt seem to work right now, also do both us and eu markets, for eu market just remove the pk\_ prefix from the api key
 27. can you create a commit message and push to the branch
 28. Gemini rejected the request: model=gemini-3.8-flash status=400\
     \
-    INFO:     172.19.0.3:35876 - "POST /api/analyze HTTP/1.0" 502 Bad Gateway
+    INFO: 172.19.0.3:35876 - "POST /api/analyze HTTP/1.0" 502 Bad Gateway
 
     I get this error
+
 29. for the price comparison, please also add graded prices
 30. can you make the corner detection more accurate, as it has diffiulties right now for low contrast background images, also make corner selection always selct corners, so that users only have to drag and drop them
 31. if a card is horizontal, the corner detection fails miserably
@@ -58,6 +60,7 @@
     **PokéWallet has no verified price catalog for this set in the printed language.**
 
     why do i get this then for my german reshiram
+
 37. can you fix it so that it gets it right
 38. make it so that if it doesnt find a specific card language that it falls back to english
 39. make it so that if it doesnt find a specific card language that it falls back to english, but at a disclaimer telling that the lannguages differ if it happens
@@ -65,3 +68,11 @@
 41. edit all md files, if necessary if any changes have been made
 42. can you make an md with pricing estimation, using pricing for gemini, hosting and pokewallet
 43. commit and push
+44. Your report is very thin. Its one number (84% → 95%) measures whether a photo is accepted as usable, not whether the tool finds defects on the card, and the failure cases are paraphrased rather than quoted. For the final package: 1. Make defect detection the headline metric. Before running anything, write down the defects on each of your 20 cards. Then report how many of them the tool finds and how many it invents, before and after your changes. Card 3 (worn and bent) still comes back clean. 2. Stop copying results by hand; your hand-copied results already contain errors. Write a script that runs all 20 photos through the app and saves, for each photo, the raw output, the time it took and the cost. 3. Your evaluation write-up refers to your own grading and results as "supplied by the user" (results_table.md, line 13, and methodology_and_notes.csv). That is how a chatbot describes files someone gave it; you are the user. It shows the text was pasted in without being read. Write it yourselves, or at least read and edit it before you submit. Look at the result on GitHub too: neither table in results_table.md displays as a table, because there is an empty line between every row. 4. Business case: you still have no customer evidence; put the tool in front of a few real resellers.
+
+    This is the feedback, pls fix
+45. can you continue with your last prompt, as it unexpectatly ended
+46. can you split up the components of the react app into different files, instead of having app be hundreds of line longs, this makes it easier to read, debug and  , modify
+47. why is the evaluation only for 15 pairs
+48. how can i make the 20 pair run
+49. can you commit the changes each change with their own commit
