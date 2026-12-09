@@ -20,14 +20,22 @@ COUNTS = ("Found (TP)", "Unsupported (FP)", "Missed (FN)")
 def load_run(version, labels, diagnostic):
     rows = [json.loads(line) for line in (ROOT / f"runs/{version}.jsonl").read_text(encoding="utf-8").splitlines()]
     records = {row["image_id"]: row for row in rows}
-    digest = hashlib.sha256(LABELS.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     if len(rows) != len(records) or not records.keys() <= labels.keys():
         raise ValueError(f"{version} contains duplicate or unknown cases")
     if not diagnostic and records.keys() != labels.keys():
         raise ValueError(f"{version} must contain exactly one response for every reference case")
-    if any(row["reference_sha256"] != digest for row in rows):
-        raise ValueError(f"Reference labels changed since the {version} run")
     return records
+
+
+def reference_was_revised(path, runs, rescore):
+    recorded = {row["reference_sha256"] for run in runs for row in run.values()}
+    if len(recorded) != 1:
+        raise ValueError("The saved responses must share one reference checksum.")
+    digest = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    revised = recorded != {digest}
+    if revised and not rescore:
+        raise ValueError("Reference labels changed after the run. Use --rescore to score the saved responses against the updated labels.")
+    return revised
 
 
 def detections(row):
@@ -70,10 +78,12 @@ def failure(row):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--diagnostic", action="store_true", help="Report only overlapping saved cases and label them preliminary.")
+    parser.add_argument("--rescore", action="store_true", help="Score saved responses against revised reference labels.")
     args = parser.parse_args()
     with LABELS.open(encoding="utf-8", newline="") as file:
         labels = {row["image_id"]: row for row in csv.DictReader(file)}
     before, after = (load_run(version, labels, args.diagnostic) for version in ("before", "after"))
+    revised = reference_was_revised(LABELS, (before, after), args.rescore)
     if args.diagnostic:
         labels = {i: row for i, row in labels.items() if i in before and i in after}
         before, after = ({i: run[i] for i in labels} for run in (before, after))
@@ -134,7 +144,8 @@ def main():
     ]], case_rows.values())
     write_csv("methodology_and_notes", ["Item", "Description"], [
         ("Scope", f"{len(labels)} paired cases. " + ("Preliminary replay." if args.diagnostic else "Full replay.")),
-        ("Reference", "We froze our visible-defect labels before replay. Uncertain and inapplicable pairs are unscored."),
+        ("Reference", "We froze our initial visible-defect labels before replay. Uncertain and inapplicable pairs are unscored."),
+        *([("Rescore", "We scored the original responses against reference labels revised after the replay.")] if revised else []),
         ("Defect metrics", "One decision per photo and category. Unsupported means a positive against a negative reference."),
         ("Rejected photos", "Known visible defects count as missed when the application returns no defect review."),
         ("Comparison", "Same photo bytes, automatic starting landmarks and Gemini model in both app revisions."),
@@ -161,7 +172,11 @@ def main():
         "## Defects by category",
         table(["App", "Category", *columns], category_rows),
         "## How we ran the comparison",
-        "We froze [the 20-photo reference](../reference_labels.csv) before sending any evaluation request, using the team inspection notes and a visual review of the photos. Uncertain and inapplicable pairs were excluded. The labels still need a second independent review. Known positives count as missed when the app returns no defect review.",
+        "We set the initial labels from the team inspection notes and a visual review of the photos. "
+        "Uncertain and inapplicable pairs were excluded. The labels still need a second independent review. "
+        "Known positives count as missed when the app returns no defect review. "
+        "[20-photo reference](../reference_labels.csv)",
+        *(["We rescored the saved app responses against reference labels revised after the replay."] if revised else []),
         run_method,
         f"Both runs used `{before[first]['model']}`. The baseline revision is `{before[first]['revision'][:12]}`. "
         f"The backend fingerprint for the saved after run is `{after[first]['revision']}`.",

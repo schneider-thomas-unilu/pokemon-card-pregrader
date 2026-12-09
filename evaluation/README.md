@@ -30,4 +30,15 @@ The checked-in preliminary report was generated with `python evaluation/summariz
 
 `baseline_results.csv` and `new_results.csv` are historical transcriptions. The automated comparison uses the new raw runs and the frozen labels. Photo acceptance is a secondary metric. It does not measure whether the app found defects.
 
-The [reseller pilot](reseller-pilot.md) covers the separate customer-evidence step.
+## Back and right-side photo follow-up
+
+The [multi-view reference](multiview_reference.csv) pairs cases 1–10 with their verified back and right-side photos. The follow-up runs the current backend twice per case with the same model, front photo, and landmarks. The front-only request serves as the control for the request with all three views. The original 20-photo benchmark remains a separate experiment.
+
+```powershell
+python -m dotenv -f app/.env run -- python evaluation/run_app_evaluation.py --multi-view --output evaluation/runs/view-comparison.jsonl
+python evaluation/summarize_view_evaluation.py
+```
+
+The [multi-view report](results_table/view_comparison.md) compares defect counts, bending detections, marker counts, time, and estimated token cost using the [recorded responses](runs/view-comparison.jsonl).
+
+When a reference label is corrected after a run, pass `--rescore` to the corresponding summarizer. It recalculates the report from the saved responses and records that the scoring labels were revised.

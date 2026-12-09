@@ -71,8 +71,9 @@
 44. Your report is very thin. Its one number (84% → 95%) measures whether a photo is accepted as usable, not whether the tool finds defects on the card, and the failure cases are paraphrased rather than quoted. For the final package: 1. Make defect detection the headline metric. Before running anything, write down the defects on each of your 20 cards. Then report how many of them the tool finds and how many it invents, before and after your changes. Card 3 (worn and bent) still comes back clean. 2. Stop copying results by hand; your hand-copied results already contain errors. Write a script that runs all 20 photos through the app and saves, for each photo, the raw output, the time it took and the cost. 3. Your evaluation write-up refers to your own grading and results as "supplied by the user" (results_table.md, line 13, and methodology_and_notes.csv). That is how a chatbot describes files someone gave it; you are the user. It shows the text was pasted in without being read. Write it yourselves, or at least read and edit it before you submit. Look at the result on GitHub too: neither table in results_table.md displays as a table, because there is an empty line between every row. 4. Business case: you still have no customer evidence; put the tool in front of a few real resellers.
 
     This is the feedback, pls fix
+
 45. can you continue with your last prompt, as it unexpectatly ended
-46. can you split up the components of the react app into different files, instead of having app be hundreds of line longs, this makes it easier to read, debug and  , modify
+46. can you split up the components of the react app into different files, instead of having app be hundreds of line longs, this makes it easier to read, debug and , modify
 47. why is the evaluation only for 15 pairs
 48. how can i make the 20 pair run
 49. can you commit the changes each change with their own commit

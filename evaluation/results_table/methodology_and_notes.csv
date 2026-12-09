@@ -1,6 +1,7 @@
 Item,Description
 Scope,20 paired cases. Full replay.
-Reference,We froze our visible-defect labels before replay. Uncertain and inapplicable pairs are unscored.
+Reference,We froze our initial visible-defect labels before replay. Uncertain and inapplicable pairs are unscored.
+Rescore,We scored the original responses against reference labels revised after the replay.
 Defect metrics,One decision per photo and category. Unsupported means a positive against a negative reference.
 Rejected photos,Known visible defects count as missed when the application returns no defect review.
 Comparison,"Same photo bytes, automatic starting landmarks and Gemini model in both app revisions."

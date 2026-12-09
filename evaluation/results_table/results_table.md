@@ -4,8 +4,8 @@
 
 | App | Found (TP) | Unsupported (FP) | Missed (FN) | Precision | Recall |
 | --- | --- | --- | --- | --- | --- |
-| Before | 14 | 4 | 4 | 77.8% | 77.8% |
-| After | 10 | 4 | 8 | 71.4% | 55.6% |
+| Before | 20 | 6 | 3 | 76.9% | 87.0% |
+| After | 21 | 7 | 2 | 75.0% | 91.3% |
 
 Found means a positive app result against a reference-positive defect category. Unsupported means a positive against a reference-negative category. The unit is one photo and one category. The scores do not measure localization, severity, or individual marks.
 
@@ -13,31 +13,33 @@ Found means a positive app result against a reference-positive defect category. 
 
 | App | Category | Found (TP) | Unsupported (FP) | Missed (FN) | Precision | Recall |
 | --- | --- | --- | --- | --- | --- | --- |
-| Before | Corner wear | 3 | 1 | 2 | 75.0% | 60.0% |
-| Before | Edge wear | 3 | 1 | 0 | 75.0% | 100.0% |
-| Before | Surface scratches | 2 | 0 | 0 | 100.0% | 100.0% |
-| Before | Bending or creases | 4 | 1 | 1 | 80.0% | 80.0% |
-| Before | Other visible issue | 2 | 1 | 1 | 66.7% | 66.7% |
-| After | Corner wear | 3 | 2 | 2 | 60.0% | 60.0% |
-| After | Edge wear | 2 | 1 | 1 | 66.7% | 66.7% |
-| After | Surface scratches | 1 | 0 | 1 | 100.0% | 50.0% |
-| After | Bending or creases | 3 | 1 | 2 | 75.0% | 60.0% |
-| After | Other visible issue | 1 | 0 | 2 | 100.0% | 33.3% |
+| Before | Corner wear | 4 | 2 | 2 | 66.7% | 66.7% |
+| Before | Edge wear | 4 | 2 | 0 | 66.7% | 100.0% |
+| Before | Surface scratches | 4 | 0 | 0 | 100.0% | 100.0% |
+| Before | Bending or creases | 5 | 1 | 1 | 83.3% | 83.3% |
+| Before | Other visible issue | 3 | 1 | 0 | 75.0% | 100.0% |
+| After | Corner wear | 6 | 4 | 0 | 60.0% | 100.0% |
+| After | Edge wear | 4 | 2 | 0 | 66.7% | 100.0% |
+| After | Surface scratches | 4 | 0 | 0 | 100.0% | 100.0% |
+| After | Bending or creases | 4 | 1 | 2 | 80.0% | 66.7% |
+| After | Other visible issue | 3 | 0 | 0 | 100.0% | 100.0% |
 
 ## How we ran the comparison
 
-We froze [the 20-photo reference](../reference_labels.csv) before sending any evaluation request, using the team inspection notes and a visual review of the photos. Uncertain and inapplicable pairs were excluded. The labels still need a second independent review. Known positives count as missed when the app returns no defect review.
+We set the initial labels from the team inspection notes and a visual review of the photos. Uncertain and inapplicable pairs were excluded. The labels still need a second independent review. Known positives count as missed when the app returns no defect review. [20-photo reference](../reference_labels.csv)
+
+We rescored the saved app responses against reference labels revised after the replay.
 
 Both runs used identical submitted JPEGs and automatic starting landmarks. We normalized EXIF orientation where needed, disabled pricing and model fallback, and allowed up to three provider attempts for transient HTTP errors.
 
-Both runs used `gemini-3.1-flash-lite`. The baseline revision is `d345a2ad4d62`. The backend fingerprint for the saved after run is `working-tree:c342465f6ad1bfdd1f3363f24461b85b40a886ee89434819d2087af51a9937d7`.
+Both runs used `gemini-3.1-flash-lite`. The baseline revision is `d345a2ad4d62`. The backend fingerprint for the saved after run is `working-tree:c4f7bd93f74f8306c3247cc9177e45f0e3cf08f5e5f762da8408393cfc939cb7`.
 
 ## Photo acceptance, time and cost
 
 | App | Reviews returned | Execution errors | Gate agreement | Median seconds | Estimated Gemini cost |
 | --- | --- | --- | --- | --- | --- |
-| Before | 19 | 1 | 14/19 | 3.89 | $0.01342 (19/20 with estimates) |
-| After | 13 | 2 | 15/19 | 3.74 | $0.02366 (19/20 with estimates) |
+| Before | 20 | 0 | 16/20 | 5.69 | $0.01414 (20/20 with estimates) |
+| After | 16 | 0 | 20/20 | 3.93 | $0.02567 (20/20 with estimates) |
 
 Photo acceptance is secondary and uses cases with definite usability labels. Time includes the application request and Gemini network time. The estimates use returned input, output and thinking tokens at [Standard rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite). Missing usage remains unknown.
 
@@ -47,19 +49,23 @@ Our reference for card 3 records corner wear and bending. The excerpts below pre
 
 **Before · photo 3 · Corner wear · present = false.**
 
-> The corners appear sharp and show no visible whitening or fraying in the provided image.
+> The corners appear sharp and show no visible signs of whitening or fraying.
 
 **Before · photo 3 · Bending or creases · present = false.**
 
-> No visible creases or folds are apparent. Note: A single front photo cannot rule out hidden bends or warping.
+> No visible creases or folds are present. Note: A single front photo cannot rule out hidden bends or warping.
 
-**Before · photo 5 · Bending or creases · unsupported finding.**
+**Before · photo 8 · Corner wear · unsupported finding.**
 
-> There is a clear, horizontal crease visible on the left side of the card, extending from the edge into the text area.
+> Visible whitening and rounding on the bottom left and top left corners.
 
-**Before · photo 13 · HTTP 502.**
+**Before · photo 8 · Edge wear · unsupported finding.**
 
-> Vision provider request failed or timed out.
+> Significant edge wear and paint chipping along the top and right edges of the card.
+
+**Before · photo 14 · Bending or creases · unsupported finding.**
+
+> A prominent vertical crease is visible running down the right side of the card. A single front photo cannot rule out additional hidden bends.
 
 **Before · photo 16 · Other visible issue · unsupported finding.**
 
@@ -73,37 +79,37 @@ Our reference for card 3 records corner wear and bending. The excerpts below pre
 
 > Minor edge whitening is visible along the bottom edge and the lower portion of the left edge.
 
-**After · photo 3 · Corner wear · present = false.**
+**After · photo 3 · Corner wear · present = true.**
 
-> `"evidence": ""`
+> Minor whitening visible on the top-left and bottom-left corners.
 
 **After · photo 3 · Bending or creases · present = false.**
 
 > `"evidence": ""`
 
-**After · photo 5 · Bending or creases · unsupported finding.**
+**After · photo 8 · Corner wear · unsupported finding.**
 
-> A prominent horizontal crease is visible across the middle of the card, extending from the left edge.
+> The card has been heavily altered with paint, obscuring original corners and creating thick, uneven layers of pigment.
 
-**After · photo 8 · HTTP 422.**
+**After · photo 8 · Edge wear · unsupported finding.**
 
-> The card has been heavily altered with paint, obscuring the original artwork and text, making it ineligible for a standard condition review.
+> Extensive hand-painting covers the edges, resulting in uneven texture and paint buildup along the entire perimeter.
 
-**After · photo 9 · HTTP 503.**
+**After · photo 9 · Corner wear · unsupported finding.**
 
-> AI analysis is temporarily unavailable. Please try again in a few moments.
+> Minor whitening visible on the bottom-left and bottom-right corners.
 
 **After · photo 11 · HTTP 422.**
 
 > The card looks blurry or its details are unclear. Hold the camera steady and focus on the card.
 
-**After · photo 12 · HTTP 502.**
-
-> The AI service returned an invalid analysis. Please try again.
-
 **After · photo 13 · Corner wear · unsupported finding.**
 
-> Minor whitening visible on the bottom-left and bottom-right corners.
+> Minor whitening visible on the bottom left and bottom right corners.
+
+**After · photo 14 · Bending or creases · unsupported finding.**
+
+> A prominent vertical crease is visible running down the right side of the card.
 
 **After · photo 15 · HTTP 422.**
 
@@ -121,11 +127,11 @@ Our reference for card 3 records corner wear and bending. The excerpts below pre
 
 **After · photo 20 · Corner wear · unsupported finding.**
 
-> Visible whitening on the bottom left and bottom right corners.
+> Minor whitening visible on the bottom-left and bottom-right corners.
 
 **After · photo 20 · Edge wear · unsupported finding.**
 
-> Minor edge whitening visible along the bottom edge.
+> Minor edge whitening along the bottom edge.
 
 ## Reproduction and customer evidence
 

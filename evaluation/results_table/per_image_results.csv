@@ -1,21 +1,21 @@
 image_id,inspection_note,before_status,before_tp,before_fp,before_fn,before_seconds,before_estimated_cost_usd,after_status,after_tp,after_fp,after_fn,after_seconds,after_estimated_cost_usd
-1,Upper-left corner whitening.,200,0,0,1,2.827558,0.00069875,200,1,0,0,3.586064,0.00148175
-2,Reflection limits surface inspection.,200,0,0,0,2.71097,0.00068975,200,0,0,0,2.960761,0.001421
-3,Corner wear and bent card recorded by the team; the lower edge and corner contour are distorted.,200,0,0,2,2.642107,0.00070775,200,0,0,2,3.584835,0.001412
-4,Team inspection noted an upper-half crease and slight bending; surface mark classification is uncertain.,200,1,0,0,4.866613,0.00072275,200,1,0,0,3.240734,0.0014855
-5,Tear at middle left. Score it under other visible issues rather than counting it twice.,200,0,1,1,2.858002,0.00072125,200,0,1,1,3.423121,0.0014885
-6,No distinct visible defect.,200,0,0,0,2.24765,0.00069575,200,0,0,0,4.627698,0.001415
-7,Multiple creases and substantial bending; separate wear and surface scratches are uncertain.,200,1,0,0,2.453402,0.00071825,200,1,0,0,3.891919,0.00170025
-8,Hand-painted alteration. Wear is difficult to distinguish from paint.,200,1,0,0,2.755917,0.00073175,422,0,0,1,28.922034,0.001514
-9,Foil reflections limit surface inspection.,200,0,0,0,2.275274,0.00071075,503,0,0,0,45.341658,
-10,Glare and printed border make slight edge wear and scratches uncertain.,200,0,0,0,2.180655,0.00068975,200,0,0,0,2.987878,0.00143075
-11,Too dark and blurred for confident defect inspection.,200,0,0,0,5.159565,0.00069125,422,0,0,0,0.158216,0.0
-12,Worn corners and edges with scratches and creases.,200,4,0,0,6.930023,0.00070325,502,0,0,4,5.109283,0.0019535
-13,Glare and mild blur; usability is ambiguous.,502,0,0,0,46.134674,,200,0,1,0,5.038467,0.001517
-14,Damaged corners and edges; tape or sleeve interference limits surface and crease inspection.,200,3,0,0,5.696274,0.00073775,200,3,0,0,6.500271,0.00196325
-15,Only part of the card is visible.,200,0,0,0,5.328411,0.00069275,422,0,0,0,0.159285,0.0
-16,Worn corners and edges with scratches and multiple creases.,200,4,1,0,5.217378,0.00069725,200,4,0,0,5.265364,0.0018995
-17,No card visible.,200,0,0,0,4.045061,0.00070325,422,0,0,0,0.156128,0.0
-18,Heavy glare obstructs inspection.,200,0,0,0,5.285078,0.00070625,200,0,0,0,6.137263,0.0014105
-19,Empty sleeve or backing; no card face visible.,200,0,0,0,3.731681,0.00069275,422,0,0,0,0.165289,0.0
-20,Dim photo; no clear defects in the team inspection and surface detail is limited.,200,0,2,0,5.33638,0.00070625,200,0,2,0,5.11644,0.0015665
+1,Upper-left corner whitening.,200,0,0,1,2.054944,0.00069875,200,1,0,0,10.452223,0.0014825
+2,No distinct damage in the reference inspection.,200,0,0,0,8.654489,0.00068975,200,0,0,0,11.548374,0.00142325
+3,Corner wear and bent card recorded by the team; the lower edge and corner contour are distorted.,200,0,0,2,1.428396,0.00069575,200,1,0,1,2.187966,0.00151325
+4,Team inspection noted an upper-half crease and slight bending.,200,1,0,0,6.446361,0.00072275,200,0,0,1,1.983441,0.00141275
+5,Tear extending from the left edge into the text area. This single defect counts under bending or creases.,200,1,0,0,1.719971,0.00074525,200,1,0,0,2.050601,0.00148625
+6,No distinct visible defect.,200,0,0,0,1.650669,0.00068825,200,0,0,0,12.199252,0.00141575
+7,Multiple creases and substantial bending. Confirmed corner whitening and fraying and whitening along the left and right edges.,200,3,0,0,17.522898,0.00071825,200,3,0,0,2.443701,0.0017055
+8,Hand-painted alteration. Wear is difficult to distinguish from paint.,200,2,2,0,3.769386,0.00073175,200,2,2,0,12.345214,0.00191225
+9,No distinct damage in the reference inspection.,200,0,0,0,11.179972,0.00071075,200,0,1,0,2.181474,0.00153425
+10,No distinct damage in the reference inspection.,200,0,0,0,14.64139,0.00068975,200,0,0,0,9.152239,0.001433
+11,Too dark and blurred for confident defect inspection.,200,0,0,0,4.935384,0.00069125,422,0,0,0,0.178321,0.0
+12,Worn corners and edges with scratches and creases.,200,5,0,0,8.53729,0.00069875,200,5,0,0,4.378741,0.00199025
+13,Glare and mild blur; usability is ambiguous.,200,0,0,0,3.19872,0.00071675,200,0,1,0,3.995811,0.00151775
+14,Damaged corners and edges; tape or sleeve interference limits surface and crease inspection.,200,4,1,0,3.734183,0.00073775,200,4,1,0,4.438175,0.001958
+15,Only part of the card is visible.,200,0,0,0,13.278553,0.00069875,422,0,0,0,0.19557,0.0
+16,Worn corners and edges with scratches and multiple creases.,200,4,1,0,11.44117,0.00069725,200,4,0,0,16.155123,0.00190025
+17,No card visible.,200,0,0,0,4.264827,0.00070325,422,0,0,0,0.207535,0.0
+18,A lot of glare.,200,0,0,0,4.252822,0.00070625,200,0,0,0,3.868217,0.00141425
+19,no card face visible.,200,0,0,0,12.237347,0.00069125,422,0,0,0,0.172996,0.0
+20,Dim photo; no clear defects,200,0,2,0,9.205645,0.00070625,200,0,2,0,10.607784,0.00157025

@@ -1,0 +1,11 @@
+image_id,back_image_path,side_image_path,gradeable,corner_wear,edge_wear,surface_scratch,card_bending,other_visible_issue,inspection_note
+1,images/image1_back.jpg,images/image1_side.jpg,yes,yes,no,no,no,no,Upper-left corner whitening.
+2,images/image2_back.jpg,images/image2_side.jpg,yes,no,yes,no,no,no,Edge-wear detected on the back-side.
+3,images/image3_back.jpg,images/image3_side.jpg,yes,yes,no,no,yes,no,Corner wear and bent card recorded by the team; the lower edge and corner contour are distorted.
+4,images/image4_back.jpg,images/image4_side.jpg,yes,no,no,no,yes,no,Team inspection noted an upper-half crease and slight bending.
+5,images/image5_back.jpg,images/image5_side.jpg,yes,no,no,no,yes,no,Tear extending from the left edge into the text area. This single defect counts under bending or creases.
+6,images/image6_back.jpg,images/image6_side.jpg,yes,no,no,no,no,no,No distinct visible defect.
+7,images/image7_back.jpg,images/image7_side.jpg,yes,yes,yes,no,yes,no,Multiple creases and substantial bending. Confirmed corner whitening and fraying and whitening along the left and right edges.
+8,images/image8_back.jpg,images/image8_side.jpg,yes,yes,yes,yes,no,yes,Hand-painted alteration. Wear is difficult to distinguish from paint.
+9,images/image9_back.jpg,images/image9_side.jpg,yes,no,no,no,no,no,No distinct damage in the reference inspection.
+10,images/image10_back.jpg,images/image10_side.jpg,yes,no,no,no,no,no,No distinct damage in the reference inspection.
