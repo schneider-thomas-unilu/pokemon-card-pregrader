@@ -110,3 +110,48 @@
     (anonymous) @ content.js:301\
 55. iconstantly get 504 when trying the app
 56. create a commit message and push
+57. i added new images, for back and side, can you reevaluate
+58. so i replaced the wrong picture, you can retry
+59. can you tell me how the before and after work, who filled in the known defects, and how do you evaluate before and after
+60. so reference_labels is what the users manually detected?
+61. how is reference labels created
+62. so reference_labels is what gets compared with the results in evaluation
+63. can you identify the unsupported defects it finds, maybe it is a lack of reference from me
+64. can you check for the same again, somehow it got worse
+65. ## Unsupported findings — verbatim evidence
+
+    **Front only · case 5 · Bending or creases**
+
+    > There is a prominent horizontal crease extending from the left edge across the card text area.
+
+    But this was a supported finding
+66. **Front only · case 7 · Edge wear**
+
+    > Whitening along the left and right edges.
+
+    **Front, back and right side · case 5 · Bending or creases**
+
+    > A prominent horizontal crease is visible across the middle of the card on both the front and back views.
+
+    **Front, back and right side · case 7 · Corner wear**
+
+    > Visible whitening and fraying on the corners.
+
+    **Front, back and right side · case 7 · Edge wear**
+
+    > Visible whitening along the edges of the card.
+
+    those are also supported
+67. what about the missed defects
+68. can you explain recall and precision again
+69. 4 has no scratch, correct that in the reference
+    5 has no scratch, only tear
+
+    7 has no scratches
+70. what is more important here recall or precision, as i think the evaluation right now is pretty good with 70% on precision and 80% on recall, and i think if we had the paid version of gemini, it would be even more accurate
+71. include in the app/README how to get the card estimation api key and add it to the steps
+72. what i actually meant is update the whole file to match the current setup with fallback and pokewallet api
+73. is there a way to open it on the phone
+74. i cant open the camera on the phone, it says "This browser cannot open a camera here. Try a supported browser on HTTPS or localhost
+75. can you also make it print the api after the conatiner runs, so i can always know where to open the app on the phone
+76. can you make it that a grade between 9-10 is a recommendation to grade

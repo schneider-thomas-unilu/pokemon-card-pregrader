@@ -19,15 +19,30 @@ const views = {
 
 export default function PhotoPanel({ photos, borders, onPhotoChange, onBordersChange }) {
   const uploadInput = useRef(null);
+  const cameraInput = useRef(null);
+  const pickerView = useRef(null);
   const [selectedView, setSelectedView] = useState("front");
   const [cameraView, setCameraView] = useState(null);
   const { label, instruction } = views[selectedView];
   const selectedPhoto = photos[selectedView];
 
+  function openPicker(input, view) {
+    pickerView.current = view;
+    input.current?.click();
+  }
+
   function chooseFile(event) {
     const selected = event.target.files?.[0];
     event.target.value = "";
-    if (selected) onPhotoChange(selectedView, selected);
+    if (selected) onPhotoChange(pickerView.current, selected);
+  }
+
+  function takePicture() {
+    if (navigator.mediaDevices?.getUserMedia) {
+      setCameraView(selectedView);
+    } else {
+      openPicker(cameraInput, selectedView);
+    }
   }
 
   return (
@@ -76,10 +91,10 @@ export default function PhotoPanel({ photos, borders, onPhotoChange, onBordersCh
           </>
         )}
         <div className="photo-actions">
-          <button type="button" className="browse" onClick={() => uploadInput.current?.click()}>
+          <button type="button" className="browse" onClick={() => openPicker(uploadInput, selectedView)}>
             {selectedPhoto ? "Replace photo" : "Upload a photo"}
           </button>
-          <button type="button" className="camera-button" onClick={() => setCameraView(selectedView)}>
+          <button type="button" className="camera-button" onClick={takePicture}>
             Take a picture
           </button>
           {selectedPhoto && (
@@ -91,10 +106,12 @@ export default function PhotoPanel({ photos, borders, onPhotoChange, onBordersCh
       </div>
 
       <input ref={uploadInput} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseFile} />
+      <input ref={cameraInput} hidden type="file" accept="image/*" capture="environment" onChange={chooseFile} />
       <CameraDialog
         open={cameraView !== null}
         viewLabel={views[cameraView]?.label}
         onCapture={(file) => onPhotoChange(cameraView, file)}
+        onDeviceCamera={() => openPicker(cameraInput, cameraView)}
         onClose={() => setCameraView(null)}
       />
     </section>

@@ -1,182 +1,110 @@
-# A-Eye MVP
+# A-Eye Pokémon Card PreGrader
 
-React + Vite frontend and FastAPI backend for the first Pokémon Card PreGrader workflow.
+A-Eye reviews Pokémon cards from photos. The React frontend lets you adjust the card outline and printed border. The FastAPI backend estimates centering, asks Gemini to check the photos and identify visible defects, and calculates an experimental grade on a 1–10 scale. Optional pricing services add market comparisons and selling suggestions. See the [application architecture](../docs/architecture.md).
 
-See the [current application architecture](../docs/architecture.md) for data flows, provider disclosure, and secret handling.
+## Run with Docker
 
-## Requirements
+### 1. Download the project and start Docker
 
-For the recommended Docker setup:
+Clone the repository or download and extract it using **Code → Download ZIP** on GitHub. Start Docker Desktop. On Windows, use the WSL 2 backend and follow Docker’s installation steps if WSL 2 still needs to be set up. Docker builds the app with its own Python and Node.js dependencies. [Docker Desktop installation for Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
 
-- Windows 10 or 11
-- Docker Desktop
-- Windows Subsystem for Linux (WSL 2)
-- An internet connection for downloading dependencies and building containers
+### 2. Create `app/.env`
 
-Python and Node.js do not need to be installed separately when using Docker.
-
-## Quick Start: Run with Docker
-
-### 1. Download the project
-
-- Open the project's GitHub repository.
-- Select **Code → Download ZIP**.
-- Extract the downloaded ZIP file to your computer.
-
-### 2. Install Docker Desktop
-
-- Download and install [Docker Desktop for Windows](https://www.docker.com/products/docker-desktop/).
-- If prompted, enable the **Virtual Machine Platform** and **Windows Subsystem for Linux** Windows features:
-  1. Press `Windows + R`.
-  2. Enter `optionalfeatures` and press Enter.
-  3. Enable both features.
-  4. Click OK and restart your computer if requested.
-- If WSL 2 is not installed, open PowerShell as Administrator and run:
-
-  ```powershell
-  wsl --install
-  wsl --update
-  ```
-
-- Open Docker Desktop and wait until Docker is running.
-
-### 3. Configure the application
-
-- Open the extracted project folder.
-- Open the `app` directory in PowerShell.
-- Create the environment file:
-
-  ```powershell
-  Copy-Item .env.example .env
-  ```
-
-- To enable Gemini-powered condition observations, open `app/.env` and add your Gemini API key:
-
-  ```env
-  GEMINI_API_KEY=your_api_key_here
-  ```
-
-- Completing a card review requires the Gemini API key.
-
-**Important:** Do not commit your `.env` file or share your API key.
-
-### 4. Build and start the application
-
-From inside the `app` directory, run:
+Open PowerShell at the repository root and run these commands to create the file if needed.
 
 ```powershell
-docker compose up --build
+cd app
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Docker builds and starts the frontend and backend. The first build may take several minutes.
+If `app/.env` already exists, edit it in place. Keep your keys in that file and out of Git.
 
-### 5. Open the application
+### 3. Get the API keys
 
-Open your browser and visit:
+1. **Gemini for card review.** Sign in to Google AI Studio, select **Create API key**, and choose a Google Cloud project. Copy the key into `GEMINI_API_KEY`. The primary model and fallback use the same key. [Google AI Studio API keys](https://aistudio.google.com/apikey)
+2. **PokéWallet for raw prices (optional).** Create a PokéWallet account, open its dashboard, and create an API key. Copy the entire key into `CARD_PRICING_KEY`, including its `pk_live_` or `pk_test_` prefix. The same key covers TCGplayer and Cardmarket. [PokéWallet signup](https://pokewallet.io/auth/login?signup=1&source=pokemon) · [PokéWallet API docs](https://pokewallet.io/api-docs)
+3. **Pokémon Price Tracker for graded sales (optional).** On the API page, choose **Get API Key**, sign in or create an account, and generate a key. Add it as `GRADED_PRICING_API_KEY` alongside the PokéWallet key. [Pokémon Price Tracker API](https://www.pokemonpricetracker.com/api-reference)
 
-**http://localhost:8080**
+These are the entries to edit in `app/.env`. Leave an optional key blank if you are skipping that service.
 
-To stop the application, press `Ctrl+C` in the terminal and run:
+```dotenv
+GEMINI_API_KEY=your_gemini_key
+CARD_PRICING_KEY=
+GRADED_PRICING_API_KEY=
+```
+
+### 4. Start and open the app
+
+Run the following from `app/` in PowerShell.
 
 ```powershell
-docker compose down
+.\start.ps1
 ```
 
-## Gemini configuration
+The script starts Docker Compose in the background and prints the browser addresses for your PC and phone. Connect your phone to the same network as the PC and open the printed phone address. The default local address is [http://localhost:8080](http://localhost:8080). If you set `APP_PORT` in `app/.env`, the script prints the port Docker actually published.
 
-The application uses Google's Gemini API for photo eligibility, card identification, and visible-condition observations.
+Run `./start.ps1` again after changing a key or model setting. To watch logs, run `docker compose logs -f`. Stop the app with `docker compose down`. To start directly in the foreground, run `docker compose up --build`.
 
-- The configured default model is `gemini-3.8-flash`.
-- The model can be changed through the `GEMINI_MODEL` environment variable in `app/.env`.
-- Alternative models, including Gemini 3.5 and 3.1, have also been used for testing.
-- Gemini availability and API quotas may affect whether an analysis request succeeds.
-- A transient Gemini error or timeout switches the review to the configured fallback model. The review waits up to 105 seconds for Gemini and up to 20 more seconds for optional pricing. If pricing times out, the condition review is still shown.
-- Submitting an analysis sends the front photo and any optional back or right-side photos to Gemini after local checks.
-- Photos sent for analysis are not stored by this application.
+## Gemini model and fallback
 
-The browser can place editable corners before submission. Completing a review requires a Gemini API key.
+| Setting | Docker default | Purpose |
+| --- | --- | --- |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | Primary model for photo eligibility, card identification, and visible defects. |
+| `GEMINI_FALLBACK_MODEL` | `gemini-3.1-flash-lite` | Model tried when the primary is unavailable, returns a retryable error, or times out. |
+| `API_TIMEOUT_SECONDS` | `45` | Maximum time for an individual Gemini attempt, subject to the time remaining for the review. |
+| `GEMINI_MAX_ATTEMPTS` | `3` | Attempt limit for a model when there is no next model to try. |
+| `GEMINI_RETRY_DELAY_SECONDS` | `1` | Initial delay between retries. |
+
+Set the model names in `app/.env` to models available to your Gemini project. The review allows up to 105 seconds for Gemini, followed by up to 20 seconds for optional pricing. The condition review is still returned if pricing times out. For provider errors, check the project’s API key and model access, and inspect `docker compose logs backend` for the upstream status.
+
+## Price comparison and selling suggestions
+
+- **Raw prices.** PokéWallet supplies TCGplayer market prices in USD and Cardmarket price trends in EUR when it has a matching card and finish. The app uses the card identity returned by Gemini, including the printed language, set, and collector number. If it finds a suitable English reference for a card printed in another language, it labels the prices as English and keeps the original language visible.
+- **Graded prices.** Pokémon Price Tracker adds median sold prices in USD for available grades when the app can verify the printing and match a TCGplayer product ID. Availability varies by card and grade.
+- **Selling suggestions.** The review recommends professional grading for estimated grades of 9–10. At lower grades, it uses the estimate and available market data to suggest checking graded sales, selling raw, or bundling low-value cards. Marketplace links let the seller check current listings and the exact printing.
+
+## Review a card
+
+1. Add a **Front** photo from a file or the camera. The **Back** and **Right side** photos are optional. A level right-edge photo helps show bends. JPEG, PNG, and WebP files are supported, with a default limit of 10 MB per photo. The live preview needs browser permission and HTTPS or localhost. Over local HTTP, **Take a picture** can open the phone’s native camera on supported browsers.
+2. Check the four outside corners and the four inner printed-border corners selected by the browser. Drag any handle to refine the outline or use **Reset corners** to restore the initial selection. Sideways cards are supported, and faint or full-art borders may need manual adjustment.
+3. Submit the review. Local checks look for low resolution, pixelation, blur, poor lighting, glare, and incomplete card visibility. Accepted requests send the submitted views to Gemini. The app does not store the submitted photos.
+4. Read the centering, estimated grade, and visible-condition findings. Under **AI-detected defect locations**, switch between submitted views to see the markers. The same number identifies the defect across photos and in the findings list.
+
+The grade estimate combines centering measurements and visible-condition deductions using prototype rules. Treat it as preliminary guidance. Professional grading and authentication require independent inspection.
 
 ## Development setup
 
-### Docker development mode
+### Docker with frontend hot reload
 
-For frontend development with Vite hot reload, run the following from `app/`:
+Use the same `app/.env` and run the development overlay from `app/`.
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-Open:
-
-**http://localhost:5173**
-
-The development service bind-mounts `frontend/`. Vite watches mounted files and updates the browser when changes are made.
-
-To stop the development environment:
+Open [http://localhost:5173](http://localhost:5173). Set `DEV_APP_PORT` in `app/.env` to change the browser port. Vite reloads changes from the mounted `frontend/` directory. Run the following to stop the development stack.
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.dev.yml down
 ```
 
-The browser port can be changed using `DEV_APP_PORT` in `app/.env`.
-
 ### Run locally without Docker
 
-Python and Node.js must be installed for this option.
-
-Start the backend from the repository root:
+Use Python 3.12 and Node.js 22 to match the container versions. Prepare `app/.env` using the API key steps above. Run the following from the repository root in PowerShell to start the backend.
 
 ```powershell
-py -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r app\backend\requirements.txt
-uvicorn app.backend.main.app:app --reload
+python -m uvicorn app.backend.main.app:app --reload --env-file app/.env
 ```
 
-In a second terminal, start the frontend:
+Run the following from the repository root in a second terminal to start the frontend.
 
 ```powershell
 cd app\frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open:
-
-**http://localhost:5173**
-
-To use Gemini, configure `GEMINI_API_KEY` in the environment before starting the backend.
-
-Set `GRADED_PRICING_API_KEY` in `app/.env` to enable graded sold-price medians in the selling recommendation. Use a [Pokémon Price Tracker API key](https://www.pokemonpricetracker.com/api-reference). The backend sends the matched TCGplayer product ID for the lookup. The comparison also links to sold listings when a catalog card is matched.
-
-Set `CARD_PRICING_KEY` in `app/.env` to fetch raw market prices from PokéWallet. The lookup prioritizes the printed language. When it uses a match from the English catalog, the review labels those prices and keeps the original card language visible.
-
-## MVP scope and limitations
-
-- Supports JPEG, PNG, and WebP uploads, with a default 10 MB limit per photo.
-- Performs basic image size, exposure, and focus checks and provides retake guidance.
-- Supports selecting an existing image or using a live camera preview. Camera access requires browser permission and HTTPS or localhost.
-- Select **Front** to add the required photo, then review the corner handles. **Back** and **Right side** are optional. A level view of the right edge can show bends that are hard to see from the front. Each view can be replaced or removed separately.
-- The browser preselects four outside and four inner printed-border corners for upright or sideways cards. If detection is uncertain, it places estimated handles. Drag any corner to refine it, or use **Reset corners** to restore the initial placement.
-- The application rectifies perspective and estimates opposing border ratios from the selected landmarks.
-- Gemini checks photo eligibility and returns the printed card name, language, expansion and number when identifiable, plus possible visible defects, locations, severity, and confidence.
-- The backend contains its own Gemini prompt, defect categories, response schema, and centering implementation. The separate experiment is not included in the app's Docker build context or runtime.
-- Photo-quality and eligibility failures show retake guidance. Provider request errors show an application error message.
-- The report presents photo quality, card outline, centering estimates, and whether condition observations were performed.
-- Under **AI-detected defect locations**, select any submitted view to see its numbered markers. The same number identifies the defect across photos and in the findings list.
-- The MVP does not assign a numerical grade because it does not have a calibrated grading model or validated grading thresholds.
-- Model-reported confidence is not calibrated. Photo quality, lighting, viewing angle, and manual landmark selection can affect the results.
-
-The application does not authenticate cards or provide an official grade or financial guarantee.
-
-## Known Bugs and Limitations
-
-1. **Imprecise corner placement:** Faint or full-art borders can produce estimated handles that need adjustment. Inaccurate placement can affect centering measurements.
-
-2. **Gemini 3.8 Flash availability:** The intended model is frequently overloaded or temporarily unavailable. This can delay or prevent AI analysis. An alternative supported model may be needed for testing.
-
-3. **Photo-quality sensitivity:** Glare, blur, poor lighting, and viewing angle can affect defect observations. Users may need to retake photos to obtain useful results.
-
-4. **Unvalidated AI observations:** Gemini may miss defects or identify defects that are not present. Confidence values are not calibrated probabilities, and the application does not provide an official grade.
-
-5. **View limitations:** A front-facing photo can miss wear on the back and bending visible only from the edge. Additional views can show more evidence. Hidden defects can still be missed.
+Open [http://localhost:5173](http://localhost:5173). Vite proxies `/api` requests to the local backend on port `8000`. Restart the backend after editing `app/.env`.

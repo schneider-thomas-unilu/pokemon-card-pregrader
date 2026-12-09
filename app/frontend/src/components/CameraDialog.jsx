@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export default function CameraDialog({ open, viewLabel, onCapture, onClose }) {
+export default function CameraDialog({ open, viewLabel, onCapture, onDeviceCamera, onClose }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const [error, setError] = useState("");
@@ -10,11 +10,6 @@ export default function CameraDialog({ open, viewLabel, onCapture, onClose }) {
     let cancelled = false;
 
     async function startCamera() {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setError("This browser cannot open a camera here. Try a supported browser on HTTPS or localhost.");
-        return;
-      }
-
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: "environment" } },
@@ -27,7 +22,7 @@ export default function CameraDialog({ open, viewLabel, onCapture, onClose }) {
         streamRef.current = stream;
         if (videoRef.current) videoRef.current.srcObject = stream;
       } catch {
-        if (!cancelled) setError("Camera access was blocked or no camera is available. Check browser permissions and try again.");
+        if (!cancelled) setError("The live preview could not open. Check camera permissions or use your device camera.");
       }
     }
 
@@ -42,6 +37,11 @@ export default function CameraDialog({ open, viewLabel, onCapture, onClose }) {
   function close() {
     setError("");
     onClose();
+  }
+
+  function openDeviceCamera() {
+    close();
+    onDeviceCamera();
   }
 
   function capture() {
@@ -83,7 +83,11 @@ export default function CameraDialog({ open, viewLabel, onCapture, onClose }) {
         {error ? <p className="camera-error" role="alert">{error}</p> : <video ref={videoRef} autoPlay playsInline muted />}
         <div className="camera-actions">
           <button type="button" className="camera-cancel" onClick={close}>Cancel</button>
-          <button type="button" className="camera-capture" onClick={capture} disabled={Boolean(error)}>Take picture</button>
+          {error ? (
+            <button type="button" className="camera-capture" onClick={openDeviceCamera}>Open device camera</button>
+          ) : (
+            <button type="button" className="camera-capture" onClick={capture}>Take picture</button>
+          )}
         </div>
       </section>
     </div>

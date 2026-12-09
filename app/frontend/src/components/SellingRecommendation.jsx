@@ -1,6 +1,14 @@
 import MarketComparison from "./MarketComparison.jsx";
 
 function getSellingRecommendation(grade, pricing) {
+  if (grade >= 9) {
+    return {
+      title: "Recommend grading",
+      description: "The estimated grade is 9–10. Check recent graded sales and total submission costs before sending the card for professional grading.",
+      category: "grading",
+    };
+  }
+
   const prices = pricing?.prices ?? [];
   if (!(grade >= 8 && pricing?.graded_prices?.length) &&
       pricing?.finish_identified && !pricing.printing_needs_confirmation && !pricing.shared_reference &&
