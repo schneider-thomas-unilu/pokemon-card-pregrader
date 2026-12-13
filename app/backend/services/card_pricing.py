@@ -113,7 +113,7 @@ def lookup_card_prices(identity):
     finish = identity.get("finish")
     if not isinstance(finish, str) or finish not in TCGPLAYER_FINISHES:
         finish = "unknown"
-    headers = {"X-API-Key": api_key, "Accept": "application/json", "User-Agent": "A-Eye/1.0"}
+    headers = {"X-API-Key": api_key, "Accept": "application/json", "User-Agent": "PokeView/1.0"}
 
     def fetch(path):
         request = urllib.request.Request(f"https://api.pokewallet.io/{path}", headers=headers)

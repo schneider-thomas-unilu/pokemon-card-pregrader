@@ -1,7 +1,8 @@
 function GradedComparison({ pricing }) {
-  const { card, graded_prices: prices = [] } = pricing;
+  const { card, graded_prices: prices = [], graded_reference: reference } = pricing;
+  const listing = reference ?? card;
   const query = new URLSearchParams({
-    _nkw: [card.name, card.set, card.number, languageName(card.language), "Pokemon PSA"].filter(Boolean).join(" "),
+    _nkw: [listing.name, listing.set, listing.number, languageName(listing.language), "Pokemon PSA"].filter(Boolean).join(" "),
     LH_Sold: "1",
     LH_Complete: "1",
   });
@@ -11,6 +12,12 @@ function GradedComparison({ pricing }) {
       <h4>Graded sold prices</h4>
       {prices.length ? (
         <>
+          {reference && (
+            <p>
+              <strong>English graded-price reference.</strong> Your card is {languageName(card.language)}.
+              {" "}These sales are for the English printing and may differ from sales of your card.
+            </p>
+          )}
           <ul className="market-prices">
             {prices.map(({ grader, grade, amount, sales_count: count }) => (
               <li key={`${grader}-${grade}`}>

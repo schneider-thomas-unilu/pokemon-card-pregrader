@@ -1,4 +1,4 @@
-# Pokémon Card PreGrader — Experiment Plan
+# PokéView — Experiment Plan
 
 ## Research question
 

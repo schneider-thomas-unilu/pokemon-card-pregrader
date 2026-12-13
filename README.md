@@ -1,8 +1,8 @@
-# A-Eye Pokémon Card PreGrader
+# PokéView
 
 ## What it does
 
-A-Eye is a prototype web app that reviews Pokémon card photos. The user uploads or photographs the front of a card, which is required. They can optionally add a back photo and a photo of the long side. On the front photo, the user adjusts the outside corners and the inner printed-border corners. The app checks photo quality, estimates centering from the selected geometry, and sends the photos to Gemini to identify visible defects such as corner wear, edge wear, surface scratches, bending, and other visible issues. These findings are combined into an experimental 1–10 grade. Optional price lookups then show raw and graded market benchmarks with a selling suggestion. Results are preliminary and do not replace professional grading.
+PokéView is a prototype web app that reviews Pokémon card photos. The user uploads or photographs the front of a card, which is required. They can optionally add a back photo and a photo of the long side. On the front photo, the user adjusts the outside corners and the inner printed-border corners. The app checks photo quality, estimates centering from the selected geometry, and sends the photos to Gemini to identify visible defects such as corner wear, edge wear, surface scratches, bending, and other visible issues. These findings are combined into an experimental 1–10 grade. Optional price lookups then show raw and graded market benchmarks with a selling suggestion. Results are preliminary and do not replace professional grading.
 
 ## Users and value proposition
 
@@ -22,7 +22,7 @@ See [app/README.md](app/README.md) for details, including the phone address and 
 
 ## Architecture
 
-![PokéView System Architecture](../docs/architecture.svg)
+![PokéView System Architecture](docs/architecture.svg)
 
 PokéView is a web-based application that follows a client-server architecture, separating the user interface, backend processing and external API integrations.
 
@@ -109,11 +109,11 @@ On bending and creases, the extra views raised recall from 50.0% to 100.0% with 
 
 ## Business case
 
-**Market.** The global trading card games market was USD 10.4 billion in 2026 and is forecast to reach USD 19.4 billion by 2036 at a 6.5% CAGR (Future Market Insights). Pokémon held 41.5% of franchise revenue in 2026 under this definition, which covers new sealed product only. Resale and grading are excluded. In North America, the market was USD 3.0 billion in 2026, and the secondary market was USD 0.8 billion in 2025, growing at 8.6% a year (Global Market Insights). A-Eye's relevant market is the secondary and grading segment, which these reports measure separately.
+**Market.** The global trading card games market was USD 10.4 billion in 2026 and is forecast to reach USD 19.4 billion by 2036 at a 6.5% CAGR (Future Market Insights). Pokémon held 41.5% of franchise revenue in 2026 under this definition, which covers new sealed product only. Resale and grading are excluded. In North America, the market was USD 3.0 billion in 2026, and the secondary market was USD 0.8 billion in 2025, growing at 8.6% a year (Global Market Insights). PokéView's relevant market is the secondary and grading segment, which these reports measure separately.
 
 **Problem.** Professional grading is costly and slow. PSA's October 2026 update set Value at USD 39.99 and Standard at USD 59.99 per card, with estimated turnaround of 70–100 business days for those tiers. Major grading companies graded 26.8 million cards in 2025, up 32% from 2024 (GemRate). Grading costs can exceed the gain on a low-value card, so users need a preliminary check before they submit.
 
-**Offer.** A-Eye gives a preliminary condition check and an experimental grade before a user decides whether to grade, sell raw, or bundle. It does not replace professional grading and does not authenticate cards.
+**Offer.** PokéView gives a preliminary condition check and an experimental grade before a user decides whether to grade, sell raw, or bundle. It does not replace professional grading and does not authenticate cards.
 
 **Cost structure.** At Standard paid Gemini rates, the evaluation's estimated model cost was about USD 0.0013 per API attempt and USD 0.0016 per returned review. The team's key is on the free tier, so actual charges were USD 0. [ADD: estimates for hosting, pricing API access, and support.]
 

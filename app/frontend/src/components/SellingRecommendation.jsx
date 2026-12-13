@@ -10,7 +10,7 @@ function getSellingRecommendation(grade, pricing) {
   }
 
   const prices = pricing?.prices ?? [];
-  if (!(grade >= 8 && pricing?.graded_prices?.length) &&
+  if (!(grade >= 8 && pricing?.graded_prices?.length && !pricing.graded_reference) &&
       pricing?.finish_identified && !pricing.printing_needs_confirmation && !pricing.shared_reference &&
       prices.length && prices.every(({ amount }) => amount < 5)) {
     return {

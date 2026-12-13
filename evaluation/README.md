@@ -1,4 +1,4 @@
-# A-Eye evaluation
+# PokéView evaluation
 
 The [evaluation report](results_table/results_table.md) compares visible defect detection in the original app and the revised app. The separate `experiment/` directory contains the earlier Gemini-only experiment.
 

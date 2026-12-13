@@ -1,4 +1,4 @@
-# A-Eye evaluation
+# PokéView evaluation
 
 ## Headline result — visible defect detection
 

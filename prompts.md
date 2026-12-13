@@ -125,6 +125,7 @@
     > There is a prominent horizontal crease extending from the left edge across the card text area.
 
     But this was a supported finding
+
 66. **Front only · case 7 · Edge wear**
 
     > Whitening along the left and right edges.
@@ -142,12 +143,14 @@
     > Visible whitening along the edges of the card.
 
     those are also supported
+
 67. what about the missed defects
 68. can you explain recall and precision again
 69. 4 has no scratch, correct that in the reference
     5 has no scratch, only tear
 
     7 has no scratches
+
 70. what is more important here recall or precision, as i think the evaluation right now is pretty good with 70% on precision and 80% on recall, and i think if we had the paid version of gemini, it would be even more accurate
 71. include in the app/README how to get the card estimation api key and add it to the steps
 72. what i actually meant is update the whole file to match the current setup with fallback and pokewallet api
@@ -158,3 +161,8 @@
 77. for the front, back, and side pictures, do a detection before sending it to the google api.&#x20;
 
     Detect that ther front card is really a front card, that the backside is really the backside and the side is really the sideo of the crad
+
+78. so somehow the tcgplayer api never returns a result, can you check that if the api is working or there simply are no examples for our selected cards
+79. and what about the graded cards
+80. if the correct graded card result is not available in the language default to english and add a disclaimer
+81. Can you also change the name to PokéView

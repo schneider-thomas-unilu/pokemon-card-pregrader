@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from ..api.routes import router
 
 
-app = FastAPI(title="Pokémon Card PreGrader API", version="0.1.0")
+app = FastAPI(title="PokéView API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173"],

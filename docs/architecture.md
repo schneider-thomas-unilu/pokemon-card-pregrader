@@ -1,4 +1,4 @@
-# A-Eye application architecture
+# PokéView application architecture
 
 The browser handles capture, upload, and automatic placement of the outer and inner borders. The FastAPI backend checks the submitted photo and computes perspective-corrected centering. A successful review combines those measurements, Gemini's visible-defect observations, and available market prices.
 

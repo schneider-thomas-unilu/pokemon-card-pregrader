@@ -1,4 +1,4 @@
-# Digital Transformation: Pokémon Card PreGrader
+# Digital Transformation: PokéView
 
 1) #  Problem Statement:
 
@@ -88,6 +88,6 @@ Tier 3 Business Tier:
 
 ## Prototype status
 
-A-Eye now supports photo capture or upload, photo-quality checks, editable automatic corner placement for upright and sideways cards, perspective-corrected centering, and Gemini observations with marked defect locations. The review shows an experimental grade and selling suggestions with available raw and graded market benchmarks. English pricing fallbacks are labeled when the card's printed language differs. See the [app instructions](app/README.md).
+PokéView now supports photo capture or upload, photo-quality checks, editable automatic corner placement for upright and sideways cards, perspective-corrected centering, and Gemini observations with marked defect locations. The review shows an experimental grade and selling suggestions with available raw and graded market benchmarks. English pricing fallbacks are labeled when the card's printed language differs. See the [app instructions](app/README.md).
 
 The [app evaluation](evaluation/results_table/results_table.md) now reports visible defect detection against structured reference labels, with raw app responses, elapsed time, and estimated token cost recorded by the runner. The separate [API experiment report](experiment/experiment_report.md) describes the earlier ten-photo defect metrics and their evidence limits.

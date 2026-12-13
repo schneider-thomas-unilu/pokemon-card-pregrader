@@ -1,10 +1,10 @@
-# A-Eye operating cost estimate
+# PokéView operating cost estimate
 
 **Rates checked on 30 November 2026.** Budget **€9.09 per month for 1,000 photo analyses** using one EU server, paid Gemini, and PokéWallet Free. At the published January 2027 Gemini rates, the same workload costs **€12.19 per month**. Figures are before applicable taxes.
 
 ## Gemini API
 
-A-Eye defaults to `gemini-3.8-flash`. This estimate uses Google's Standard paid tier and assumes **2,000 input tokens** for the photo and prompt and **500 billed output tokens**, including thinking tokens, per analysis. [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash)
+PokéView defaults to `gemini-3.8-flash`. This estimate uses Google's Standard paid tier and assumes **2,000 input tokens** for the photo and prompt and **500 billed output tokens**, including thinking tokens, per analysis. [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.8-flash)
 
 | Period | Input per million tokens | Output per million tokens | Cost per analysis |
 |---|---:|---:|---:|
@@ -15,7 +15,7 @@ The current calculation is `(2,000 × $0.75 + 500 × $3.75) ÷ 1,000,000`. The t
 
 ## Hosting
 
-The example deployment uses one Hetzner Cloud CX23 in Germany for the existing Docker Compose frontend and backend. The published monthly cap is **€5.49** for the server plus **€0.50** for a public IPv4 address, for **€5.99 per month** before VAT. This assumes the server stays allocated all month. A-Eye has no separate database or persistent photo store. Server throughput at the volumes below has not been measured. [Hetzner EU server price table](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/) · [Hetzner IP pricing](https://docs.hetzner.com/general/infrastructure-and-availability/ipv4-pricing/)
+The example deployment uses one Hetzner Cloud CX23 in Germany for the existing Docker Compose frontend and backend. The published monthly cap is **€5.49** for the server plus **€0.50** for a public IPv4 address, for **€5.99 per month** before VAT. This assumes the server stays allocated all month. PokéView has no separate database or persistent photo store. Server throughput at the volumes below has not been measured. [Hetzner EU server price table](https://docs.hetzner.com/general/infrastructure-and-availability/price-adjustment/) · [Hetzner IP pricing](https://docs.hetzner.com/general/infrastructure-and-availability/ipv4-pricing/)
 
 ## PokéWallet
 
@@ -24,7 +24,7 @@ The example deployment uses one Hetzner Cloud CX23 in Germany for the existing D
 | Free | €0 | 100 | 1,000 |
 | Pro | €20 | 5,000 | 50,000 |
 
-Free includes the catalog and raw Cardmarket and TCGplayer prices used by A-Eye. The backend usually makes two calls for a language-aware lookup, one for the set catalog and one for the card search. An English fallback can add a third. At two to three calls per review, Free covers approximately **33–50 reviews per hour** and **333–500 per day** before other API use. Peak usage matters even when monthly totals are low. [PokéWallet plans and limits](https://pokewallet.io/pricing)
+Free includes the catalog and raw Cardmarket and TCGplayer prices used by PokéView. The backend usually makes two calls for a language-aware lookup, one for the set catalog and one for the card search. An English fallback can add a third. At two to three calls per review, Free covers approximately **33–50 reviews per hour** and **333–500 per day** before other API use. Peak usage matters even when monthly totals are low. [PokéWallet plans and limits](https://pokewallet.io/pricing)
 
 ## Monthly scenarios
 

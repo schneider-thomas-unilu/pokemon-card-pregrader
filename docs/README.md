@@ -1,6 +1,6 @@
 # Project Documentation
 
-This folder contains the planning and design documents for Pokémon Card PreGrader.
+This folder contains the planning and design documents for PokéView.
 
 - [Approach comparison](approach-comparison.md) — comparison of the candidate AI approaches.
 - [Architecture](architecture.md) — current application components, provider calls, and data flows.
