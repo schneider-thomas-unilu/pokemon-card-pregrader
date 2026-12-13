@@ -42,6 +42,26 @@ class CardPricingTests(unittest.TestCase):
 
     @patch.dict("os.environ", {"CARD_PRICING_KEY": "test-key"})
     @patch("urllib.request.urlopen")
+    def test_known_finish_resolves_a_normal_card_with_two_patterned_foil_listings(self, urlopen):
+        results = [self.card] + [
+            {
+                **self.card, "id": pattern,
+                "tcgplayer": {"prices": [{"sub_type_name": "Holofoil", "market_price": 2.0}]},
+            }
+            for pattern in ("master-ball", "poke-ball")
+        ]
+        with self.subTest(finish="normal"):
+            urlopen.return_value = io.BytesIO(json.dumps({"results": results}).encode())
+            result = lookup_card_prices(self.identity)
+            self.assertEqual([(row["currency"], row["amount"]) for row in result["prices"]],
+                             [("EUR", 1.25), ("USD", 1.50)])
+        with self.subTest(finish="holo"):
+            urlopen.return_value = io.BytesIO(json.dumps({"results": results}).encode())
+            result = lookup_card_prices({**self.identity, "finish": "holo"})
+            self.assertIn("unique printing", result["message"])
+
+    @patch.dict("os.environ", {"CARD_PRICING_KEY": "test-key", "GRADED_PRICING_API_KEY": ""})
+    @patch("urllib.request.urlopen")
     def test_requires_the_printed_set_language_and_localizes_the_search(self, urlopen):
         english = {**self.card, "id": "english",
                    "card_info": {**self.card["card_info"], "set_id": "10", "language": "fr"}}
@@ -79,6 +99,65 @@ class CardPricingTests(unittest.TestCase):
         self.assertTrue(result["shared_reference"])
         self.assertTrue(result["prices"])
         self.assertIn("lang=en", urlopen.call_args.args[0].full_url)
+
+    @patch.dict("os.environ", {"CARD_PRICING_KEY": "test-key", "GRADED_PRICING_API_KEY": "graded-key"})
+    @patch("app.backend.services.card_pricing.lookup_graded_prices")
+    @patch("urllib.request.urlopen")
+    def test_graded_fallback_follows_the_verified_language_and_preserves_raw_prices(self, urlopen, graded):
+        english = {**self.card, "id": "english", "card_info": {**self.card["card_info"], "set_id": "10"}}
+        japanese = {**self.card, "id": "japanese", "card_info": {
+            **self.card["card_info"], "set_id": "20", "name": "フシギダネ",
+        }}
+        catalog = {"data": [
+            {"set_code": "MEW", "set_id": "10", "language": "eng"},
+            {"set_code": "MEW", "set_id": "20", "language": "jpn"},
+        ]}
+        quote = {"grader": "PSA", "grade": 10.0, "amount": 42, "currency": "USD", "sales_count": 3}
+        identity = {**self.identity, "name": "フシギダネ", "english_name": "Bulbasaur", "language": "ja"}
+        for has_exact_sales, locale in ((True, "ja"), (False, "en")):
+            with self.subTest(has_exact_sales=has_exact_sales):
+                graded.reset_mock(side_effect=True)
+                graded.side_effect = [[quote]] if has_exact_sales else [[], [quote]]
+                payloads = [catalog, {"results": [japanese]}]
+                if not has_exact_sales:
+                    payloads.append({"results": [english]})
+                urlopen.side_effect = [io.BytesIO(json.dumps(payload).encode()) for payload in payloads]
+                result = lookup_card_prices(identity)
+                self.assertEqual(result["graded_prices"], [quote])
+                self.assertEqual(result["price_language"], "ja")
+                self.assertFalse(result["shared_reference"])
+                self.assertTrue(result["prices"])
+                self.assertEqual(graded.call_args.kwargs["language"], locale)
+                if has_exact_sales:
+                    self.assertIsNone(result["graded_reference"])
+                    graded.assert_called_once()
+                else:
+                    self.assertEqual(result["graded_reference"]["language"], "en")
+                    self.assertEqual(result["graded_reference"]["name"], "Bulbasaur")
+                    self.assertEqual(graded.call_count, 2)
+
+        with self.subTest(ambiguous_english_printing=True):
+            graded.reset_mock(side_effect=True)
+            graded.side_effect = [[]]
+            duplicate = {**english, "id": "other-english-printing"}
+            urlopen.side_effect = [io.BytesIO(json.dumps(payload).encode()) for payload in (
+                catalog, {"results": [japanese]}, {"results": [english, duplicate]},
+            )]
+            result = lookup_card_prices(identity)
+            self.assertEqual(result["graded_prices"], [])
+            self.assertIsNone(result["graded_reference"])
+            self.assertTrue(result["prices"])
+            graded.assert_called_once()
+
+        with self.subTest(english_lookup_is_unavailable=True):
+            graded.reset_mock(side_effect=True)
+            graded.side_effect = [[]]
+            urlopen.side_effect = [io.BytesIO(json.dumps(catalog).encode()),
+                                   io.BytesIO(json.dumps({"results": [japanese]}).encode()),
+                                   urllib.error.URLError("offline")]
+            result = lookup_card_prices(identity)
+            self.assertEqual(result["graded_prices"], [])
+            self.assertTrue(result["prices"])
 
     @patch.dict("os.environ", {"CARD_PRICING_KEY": "test-key"})
     @patch("urllib.request.urlopen")
