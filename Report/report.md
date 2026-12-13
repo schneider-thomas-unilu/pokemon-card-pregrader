@@ -105,3 +105,37 @@ _Figure 3 – Card grade, suggestion and market comparison_
 
 ![Card defects visualization](./PokéViewDefects.png)
 _Figure 4 – Card defect visualization_
+
+# 3) Architecture diagram
+
+![PokéView System Architecture](../docs/architecture.svg)
+
+PokéView is a web-based application that follows a client-server architecture, separating the user interface, backend processing and external API integrations.
+
+## 3.1) Frontend
+
+The frontend is developed using ReactJS and Vite and runs directly in the user's browser. It provides the interface through which users can upload or capture pictures of their Pokémon cards, manually adjust detected card corners and visualise the evaluation results.
+
+Communication with the backend is handled through REST API endpoints.
+
+## 3.2) Backend
+
+The backend is implemented in Python using the FastAPI framework. It is responsible for processing incoming requests, coordinating the card evaluation process, communicating with external APIs and returning structured results to the frontend.
+
+For the AI-assisted evaluation, the backend sends the submitted pictures to the Gemini API together with predefined prompts and a structured response schema. This ensures that the returned information follows an expected format, facilitating further processing and presentation within the application.
+
+The Gemini model used for evaluation is configurable through an environment variable defined in the .env file, allowing the model to be changed without modifying the application code.
+
+## 3.3) External API Integrations
+
+The application integrates several external APIs to support its evaluation and market analysis:
+
+Gemini API: Performs eligibility checks, card identification and defect detection.
+
+PokéWallet API: Retrieves market prices for raw, ungraded Pokémon cards.
+
+Pokémon Price Tracker API: Retrieves historical sales and pricing information for professionally graded cards.
+
+By combining card condition assessments with external market data, the backend generates a preliminary grade and a recommendation on whether grading or selling the card ungraded may be more beneficial.
+
+# 4) Evaluation
