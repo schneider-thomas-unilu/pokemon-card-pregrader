@@ -434,6 +434,27 @@ Future improvements should focus on reducing unsupported defect detections, expa
 
 # 5) Business Case
 
+**Market.** The global trading card games market was USD 10.4 billion in 2026 and is forecast to reach USD 19.4 billion by 2036 at a 6.5% CAGR (Future Market Insights). This figure covers new sealed product only. In North America, the market was USD 3.0 billion in 2026, and the secondary market was USD 0.8 billion in 2025, growing at 8.6% a year (Global Market Insights). Grading demand is high: major grading companies graded 3.80 million cards in November 2026, up 70% year over year (GemRate). Volume dipped in the most recent 30 days (GemRate, 12 December 2026).
+
+**Customers.** Independent card shops in Luxembourg that buy and sell collections. A-Eye is sold to businesses only. The number of such shops in Luxembourg has not been established.
+
+**Problem.** Shops and collectors must judge card condition before buying or submitting cards for grading. PSA's October 2026 update set Value at USD 39.99 and Standard at USD 59.99 per card, with estimated turnaround of 70–100 business days for those tiers. Grading a low-value card may cost more than it adds to its value.
+
+**Offer.** A preliminary condition check with an experimental grade, visible defect evidence, and raw and graded price benchmarks, delivered as a web app. It supports decisions about buying, grading, or selling. It does not replace professional grading and does not authenticate cards.
+
+**Revenue model.** Monthly subscription for business use at €100 for unlimited tokens. Business-only use follows the Gemini API terms, which limit the service to professional or business purposes.
+
+**Costs.**
+
+- Gemini API (paid tier, required before selling): about USD 0.004 per review now, about USD 0.008 from 1 January 2027. Based on a measured review of 3,248 input and 447 output tokens.
+- Pokémon Price Tracker: the API plan costs USD 9.99 a month and covers the graded-sales lookups the app uses. The free plan allows about 50 lookups a day, which is enough for a pilot only.
+- PokéWallet: free plan covers current calls, with a limit of 1,000 requests a day.
+- Hosting: none while the app runs on the team's laptop. A hosted version needs a server.
+
+**Competition.** Several free or low-cost apps already predict PSA grades from photos, including SnapGradeAI, CardGrading.app, GradePokemon, CardGrade, and Binder AI. Most do not publish independent accuracy results. A-Eye's possible advantages are its front, back, and side inputs, its visible evidence, and its published evaluation. These advantages have not been tested with customers.
+
+**Validation status.** Three Luxembourg trading card shops were contacted by email. None replied. Customer demand is therefore untested.
+
 # 6) Privacy, Risk and Ethics
 
 ## 6.1) Privacy
