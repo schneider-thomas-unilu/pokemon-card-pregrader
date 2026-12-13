@@ -1,138 +1,149 @@
-# Pokémon Card PreGrader — A-Eye
+# A-Eye Pokémon Card PreGrader
 
-**GitHub repository:** [schneider-thomas-unilu/pokemon-card-pregrader](https://github.com/schneider-thomas-unilu/pokemon-card-pregrader)
+## What it does
 
-An AI-assisted prototype exploring how computer vision and image analysis can help Pokémon card collectors and resellers identify possible visible defects and decide whether professional grading may be worthwhile.
+A-Eye is a prototype web app that reviews Pokémon card photos. The user uploads or photographs the front of a card, which is required. They can optionally add a back photo and a photo of the long side. On the front photo, the user adjusts the outside corners and the inner printed-border corners. The app checks photo quality, estimates centering from the selected geometry, and sends the photos to Gemini to identify visible defects such as corner wear, edge wear, surface scratches, bending, and other visible issues. These findings are combined into an experimental 1–10 grade. Optional price lookups then show raw and graded market benchmarks with a selling suggestion. Results are preliminary and do not replace professional grading.
 
-## Problem
+## Users and value proposition
 
-Assessing card condition takes time, and professional grading costs money. This project explores whether vision AI can provide useful preliminary observations about:
+**Users:** Beginner and inexperienced Pokémon card collectors and resellers who find card condition hard to judge. Experienced collectors and resellers may also use it to speed up their own checks.
 
-- Centering
-- Corner wear
-- Edge wear
-- Surface scratches
-- Visible bending and creases
-- Other visible issues, including stains and print defects
+**Value:** A quick, preliminary condition check on card photos, with possible defects and an estimated grade. It is meant to support buying, grading, and selling decisions before users pay for professional grading. It does not replace professional grading.
 
-The goal is to support preliminary assessment, not replace professional grading.
 
-## Project status
+## How to run it
 
-The project currently contains two related components:
+1. Install Docker Desktop and start it. On Windows, use the WSL 2 backend.
+2. Clone the repository or download it with **Code → Download ZIP**.
+3. In `app/`, copy `.env.example` to `.env` and set `GEMINI_API_KEY`. The pricing keys are optional.
+4. Run `.\start.ps1` from `app/` in PowerShell, then open [http://localhost:8080](http://localhost:8080).
 
-**1. A-Eye application MVP**
+See [app/README.md](app/README.md) for details, including the phone address and troubleshooting.
 
-A React + Vite frontend and FastAPI backend provide an interactive card-analysis workflow.
+## Architecture
 
-- Users upload a card photo or take one using their camera.
-- The application checks card resolution, focus, pixelation, glare, lighting, and outline visibility and provides retake guidance.
-- The app preselects four outer and four inner corners for upright and sideways cards. Users can drag all eight handles to refine perspective-corrected centering.
-- Submitting a review sends the photo to Gemini for eligibility, card identification, and visible defect observations. The app marks suspected defects and combines them with centering to produce an experimental grade.
-- Selling suggestions show raw Cardmarket (EUR) and TCGplayer (USD) benchmarks via PokéWallet, with an explicit notice when prices come from an English-language fallback. Optional graded sale medians come from Pokémon Price Tracker.
+![PokéView System Architecture](../docs/architecture.svg)
 
-The application has successfully returned real AI-generated condition observations from card photos. This demonstrates a working AI integration, not validated grading accuracy.
+PokéView is a web-based application that follows a client-server architecture, separating the user interface, backend processing and external API integrations.
 
-**2. Separate AI experiment**
+## AI components
 
-The committed Gemini API metrics cover ten photos and five defect categories. Across 47 evaluated photo–defect pairs, they report 7 true positives, 4 false positives, and 7 false negatives (63.6% precision and 50.0% recall). Three reference pairs were uncertain. The repository has the aggregate metrics and a header-only predictions file. See the [experiment report](experiment/experiment_report.md).
+- **Gemini 3.8 Flash** (primary) and **Gemini 3.1 Flash Lite** (fallback) handle photo eligibility, card identification, and defect observations. Configured in `app/.env` as `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`.
+- **Prompt and response schema:** `app/backend/services/gemini_contract.py`. The `GEMINI_PROMPT` constant holds the instructions, and `gemini_review_prompt()` adds the optional back and side views. The same file defines the structured response schema.
+- **One request per review:** all submitted photos are sent to Gemini together in a single request. The front photo alone determines eligibility and card identification. Back and side photos inform defect observations only.
+- **PokéWallet API:** raw market prices (TCGplayer in USD, Cardmarket in EUR).
+- **Pokémon Price Tracker API:** median graded sale prices.
+- **Data sources:** user-submitted photos, sent to Gemini at review time and not stored by the app. The front photo is used for centering. Card identity returned by Gemini is used for price lookups. The experiment uses 10 permissioned photos with reference labels agreed by two people.
 
-The [app evaluation](evaluation/results_table/results_table.md) uses defect precision and recall as its headline measures. The [evaluation runner](evaluation/README.md) records raw app responses, timing, and Gemini token costs. It uses a frozen reference for all 20 photos.
+## Evaluation
 
-A manual one-card pilot matched two reference labels but also reported two extra categories, giving 50% precision and 100% recall under one-person labels. This small pilot is not evidence of general accuracy.
+**Question:** Does the app's review detect visible defects in card photos, and does adding back and right-side photos change the results?
 
-## Repository structure
+**Method:** We recorded five defect labels for each of 20 photos before the replay, using team inspection notes and a visual review. These labels are provisional and have not yet had an independent second review. Two versions of the app were run on the same JPEGs with the same automatic starting corners, using `gemini-3.1-flash-lite`. Pricing and model fallback were disabled. Each photo and category counts as one decision. Uncertain and inapplicable labels are excluded. A known defect on a photo the app rejected counts as missed. Full details are in the [evaluation README](evaluation/README.md).
 
-- [`app/`](app/README.md) — React + FastAPI application, Docker setup, and usage instructions.
-- [`experiment/`](experiment/README.md) — separate AI experiment, reference labels, predictions, and evaluation instructions.
-- [`docs/`](docs/README.md) — project documentation, architecture, decisions, costs, and submission information.
+**Results: app revision comparison (20 photos)**
 
-## Main documentation
+| App | Found (TP) | Unsupported (FP) | Missed (FN) | Precision | Recall |
+| --- | --- | --- | --- | --- | --- |
+| Before | 20 | 6 | 3 | 76.9% | 87.0% |
+| After | 21 | 7 | 2 | 75.0% | 91.3% |
+
+The revised app returned 16 reviews out of 20 photos. The original returned 20. Median time fell from 5.69 to 3.93 seconds. Estimated Gemini cost rose from $0.01414 to $0.02567 for the full set.
+
+**Results: back and right-side photos (10 cases)**
+
+| Input | Found | Unsupported | Missed | Precision | Recall |
+| --- | --- | --- | --- | --- | --- |
+| Front only | 10 | 1 | 3 | 90.9% | 76.9% |
+| Front, back and right side | 11 | 3 | 2 | 78.6% | 84.6% |
+
+On bending and creases, the extra views raised recall from 50.0% to 100.0% with no additional unsupported findings. Median time rose from 4.37 to 7.87 seconds.
+
+**Failure cases**
+
+- **Rejected photos.** The revised app rejected four photos with HTTP 422, citing an unverified outline or blur. Those photos were not reviewed, and any known defects on them count as missed.
+- **Unsupported corner wear.** On several photos the app reported whitening that the reference did not record. Corner wear had the most unsupported findings in the revised app: 4 out of 10 positives.
+- **Heavy alteration.** On one hand-painted card, the app described paint buildup as edge wear and corner wear.
+- **Missed bending.** A single front photo could not show a crease that was visible in other views.
+
+**Limitations**
+
+- The sample is 20 photos for the app comparison and 10 cases for the view follow-up.
+- The labels have one reviewer so far.
+- The results measure defect categories only. They do not measure location, severity, or grading accuracy.
+- Results come from `gemini-3.1-flash-lite`. They may differ with other models.
+
+**Earlier experiment.** A separate Gemini-only test on 10 photos, using a different prompt and no app pipeline, gave 63.6% precision and 50.0% recall across 47 scored photo–defect pairs. Its results do not describe the app. See [experiment/README.md](experiment/README.md).
+
+## Limitations, risks, privacy and ethics
+
+**Limitations**
+
+- The evaluation covers 20 photos for the app comparison and 10 cases for the back and right-side follow-up. This is too small to generalize.
+- The evaluation ran on `gemini-3.1-flash-lite`, the app's fallback model. It did not test the primary model, `gemini-3.8-flash`, so results for the primary model may differ.
+- The revised app rejected 4 of 20 photos with HTTP 422 errors, citing outline or focus problems. Those photos were not reviewed, so the results do not cover them.
+- The evaluation measures defect categories only. It does not measure location, severity, or grading accuracy.
+- A front-only review cannot show hidden bends or back-side damage. Optional back and right-side photos improved bending detection in the follow-up, but they do not remove this limit.
+- The grade is a prototype heuristic, not an official grade or a profit calculation.
+- The app does not authenticate cards or guarantee resale value.
+- The team's API key is on the Gemini free tier, which has per-minute and per-day request limits. The evaluation runs received no rate-limit (HTTP 429) responses. During development, `gemini-3.8-flash` exceeded its daily limit of 20 requests. The app falls back to `gemini-3.1-flash-lite` when the primary model is unavailable, returns a retryable error, or times out, but on busy days some reviews may still fail.
+- Gemini may be overloaded or unavailable, which delays or prevents analysis.
+
+**Risks**
+
+- Users may rely too heavily on the estimated grade or price guidance.
+- Repeated photo rejections may frustrate users who cannot get a review. Rejections also add to the time users spend on each card.
+
+**Privacy**
+
+- The app sends the front photo and any optional back and side photos to Google's Gemini API in one request. The app does not store them.
+- The team's API key uses the Gemini free tier. Under the [Gemini API Additional Terms](https://aistudio.google.com/docs/terms), Google uses content submitted on the free tier to provide, improve, and develop its products and machine learning technologies.
+- Photos may show personal information, such as a name on a card or a face in the background. The terms ask users not to submit personal information to the free tier.
+- Price lookups use the card identity returned by Gemini, not the photos.
+
+**Ethics**
+
+- Use only photos you have permission to use, both in the app and in the evaluation. All evaluation photos were taken by us and are used with our permission.
+- The evaluation's reference labels were set by us.
+- The evaluation's cost estimates use paid rates. The team's API key is on the free tier, so actual charges were $0.
+
+## Business case
+
+**Market.** The global trading card games market was USD 10.4 billion in 2026 and is forecast to reach USD 19.4 billion by 2036 at a 6.5% CAGR (Future Market Insights). Pokémon held 41.5% of franchise revenue in 2026 under this definition, which covers new sealed product only. Resale and grading are excluded. In North America, the market was USD 3.0 billion in 2026, and the secondary market was USD 0.8 billion in 2025, growing at 8.6% a year (Global Market Insights). A-Eye's relevant market is the secondary and grading segment, which these reports measure separately.
+
+**Problem.** Professional grading is costly and slow. PSA's October 2026 update set Value at USD 39.99 and Standard at USD 59.99 per card, with estimated turnaround of 70–100 business days for those tiers. Major grading companies graded 26.8 million cards in 2025, up 32% from 2024 (GemRate). Grading costs can exceed the gain on a low-value card, so users need a preliminary check before they submit.
+
+**Offer.** A-Eye gives a preliminary condition check and an experimental grade before a user decides whether to grade, sell raw, or bundle. It does not replace professional grading and does not authenticate cards.
+
+**Cost structure.** At Standard paid Gemini rates, the evaluation's estimated model cost was about USD 0.0013 per API attempt and USD 0.0016 per returned review. The team's key is on the free tier, so actual charges were USD 0. [ADD: estimates for hosting, pricing API access, and support.]
+
+**Revenue model.** [ADD: chosen model.] Any public or commercial release must account for the Gemini API restriction on consumer use and the restriction on financial advice.
+
+**Risks.** Gemini's free tier uses submitted content to improve Google's products. The API terms restrict consumer use and reliance for financial advice, and they require paid billing for users in the EEA, Switzerland, and the UK.
+
+**Validation.** Willingness to pay, demand from resellers, and competing AI pre-grading tools have not been tested. The reseller pilot is intended to test them.
+
+## AI tools the team used
+
+- **Claude (chat):** [ADD: specific uses, e.g., drafting and restructuring documentation, reviewing code]
+- **ChatGPT:** [ADD: specific uses, e.g., generating or debugging code, drafting text]
+- **GitHub Copilot:** [ADD: specific uses, e.g., inline code completion in the editor]
+- **OpenAI Codex:** [ADD: specific uses, e.g., generating code or tests from task descriptions]
+
+All AI-generated code and text was reviewed, tested, and edited us. We are responsible for the final design, the evaluation methods, and the reported results.
+
+## Who did what
+
+| Name | Role | Contributions |
+|---|---|---|
+| [ADD] | [ADD] | [ADD] |
+
+## Further reading
 
 - [Submission summary](docs/submission-summary.md)
 - [Approach comparison](docs/approach-comparison.md)
 - [Architecture overview](docs/architecture.md)
-- [Earlier application architecture diagram (SVG)](docs/architecture-diagram.svg)
-- [Editable source for the earlier diagram (Mermaid)](docs/architecture-diagram.mmd)
 - [Cost estimate](docs/cost-estimate.md)
 - [Decision and MVP plan](docs/decision-and-mvp-plan.md)
-
-![Earlier A-Eye application architecture diagram](docs/architecture-diagram.svg)
-
-## Running the application
-
-The recommended setup uses Docker Compose.
-
-See **[app/README.md](app/README.md)** for:
-
-- Windows and Docker Desktop prerequisites
-- Installation and startup instructions
-- Gemini API configuration
-- Local development setup
-- Application features and limitations
-
-The application runs at `http://localhost:8080` by default.
-
-The Docker setup has been successfully tested on a separate Windows laptop, including application startup, photo-quality checks, and centering analysis. Gemini API analysis on that laptop has not yet been independently verified.
-
-## Running the separate experiment
-
-The experiment is independent of the application and is not included in the app's Docker build or runtime.
-
-From the repository root, install its dependencies:
-
-```powershell
-py -m pip install -r requirements.txt
-```
-
-Confirm that `experiment/cases.csv` lists the intended photos and `experiment/reference_defects.csv` contains reviewed reference labels.
-
-Put your Gemini key in the ignored root `.env` file:
-
-```text
-API_KEY=your-gemini-api-key
-```
-
-Then run:
-
-```powershell
-py experiment/measure_centering.py --manifest experiment/cases.csv
-
-py experiment/run_experiment.py --manifest experiment/cases.csv --references experiment/reference_defects.csv --centering-measurements experiment/centering_measurements.csv --overwrite
-```
-
-The centering tool asks the user to mark the four card corners and four visible inner-border corners. It rectifies perspective and calculates left:right and top:bottom border ratios without using AI.
-
-The API runner saves progress after each card to `experiment/gemini_predictions.csv`. Per-category metrics are saved to `experiment/gemini_predictions_metrics.csv`.
-
-The experiment also calculates a prototype condition score and produces a recommendation using fixed thresholds. This is an experimental heuristic, not an official grade or profit calculation.
-
-For key setup, reruns, troubleshooting, and metric definitions, see the [detailed experiment instructions](experiment/README.md).
-
-The notebook was developed in Google Colab. Its earlier manual ChatGPT-interface result was not an API experiment.
-
-## Known limitations
-
-- The manual pilot used one card and reference labels created by one person.
-- The ten-photo API experiment is a small pilot with uncertain reference pairs.
-- Automatic and manually adjusted corner placement can both affect centering measurements.
-- Gemini 3.8 Flash can be overloaded or temporarily unavailable, preventing or delaying AI analysis.
-- Photo quality, lighting, glare, and viewing angle can affect defect observations.
-- AI observations and confidence values are not validated grading assessments.
-- A single front-facing photo cannot reveal all defects, particularly on the reverse side of a card.
-- The application does not authenticate cards or guarantee resale value.
-
-For more details, see the [application README](app/README.md).
-
-## Next steps
-
-- Interview resellers and record their decision thresholds.
-- Gather permissioned card photos and independently agree reference labels.
-- Review disagreements from the API experiment and investigate changes in photo acceptance.
-- Validate automatic corner placement and the experimental grade on independently reviewed photos.
-- Assess whether market benchmarks and marked-up results help resellers make decisions.
-- Follow the [named-owner MVP plan](docs/decision-and-mvp-plan.md) for target dates.
-
-## Disclaimer
-
-This project provides preliminary educational experimentation only. It does not provide official grading, authentication, or financial guarantees.
+- [Application README](app/README.md)
+- [Experiment README](experiment/README.md)
