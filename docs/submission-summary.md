@@ -1,4 +1,4 @@
-# PokéView — Project Summary
+# A-Eye— Project Summary
 
 ## Problem and target user
 

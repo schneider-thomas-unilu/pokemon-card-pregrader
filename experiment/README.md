@@ -1,4 +1,4 @@
-# PokéView — Reproducible Experiment
+# A-Eye — Reproducible Experiment
 
 ## Question and protocol
 

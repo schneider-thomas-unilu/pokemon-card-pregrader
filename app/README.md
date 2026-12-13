@@ -1,4 +1,4 @@
-# PokéView
+# A-Eye
 
 PokéView reviews Pokémon cards from photos. The React frontend lets you adjust the card outline and printed border. The FastAPI backend estimates centering, asks Gemini to check the photos and identify visible defects, and calculates an experimental grade on a 1–10 scale. Optional pricing services add market comparisons and selling suggestions. See the [application architecture](../docs/architecture.md).
 
