@@ -20,8 +20,8 @@
 | Resource               | Link                                                                                                       |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Source Code Repository | [GitHub Repository](https://github.com/schneider-thomas-unilu/pokemon-card-pregrader)                      |
-| Final Submission Tag   | [final-submission](https://github.com/schneider-thomas-unilu/pokemon-card-pregrader/releases/tag/M4-final) |
-| Backup Demo Video      | [Watch Demo](https://example.com/demo-video)                                                               |
+| Final Submission Tag   | [final-submission](https://github.com/schneider-thomas-unilu/pokemon-card-pregrader/releases/tag/final-submission) |
+| Backup Demo Video      | [Watch Demo](https://www.youtube.com/watch?v=ue7XiQvQ1hY)                                                               |
 
 ---
 
