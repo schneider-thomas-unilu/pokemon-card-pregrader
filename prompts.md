@@ -166,3 +166,4 @@
 79. and what about the graded cards
 80. if the correct graded card result is not available in the language default to english and add a disclaimer
 81. Can you also change the name to PokéView
+82. revert the name change, to A-Eye in the frontend

@@ -404,110 +404,219 @@ Future improvements should focus on reducing unsupported defect detections, expa
 - The evaluation's reference labels were assigned by us and have not yet been independently verified by a second reviewer.
 - The evaluation's cost estimates use paid API rates. The team's API key uses the free tier, so the actual API charges for these evaluation runs were $0.
 
-## Business case
+##  Business Case
 
-### 1. Customer and user
+### Customer and User
 
-- **User:** shop staff who assess cards for buying, selling, or bundling collections.
-- **Payer:** the shop owner. In small shops, the owner is often also the user.
-- **Decision maker:** the shop owner.
+- **User:** Shop staff who assess cards for buying, selling, grading or bundling collections.
+- **Payer:** The shop owner. In small shops, the owner is often also the user.
+- **Decision maker:** The shop owner.
+- **Secondary customer segment:** Independent professional resellers who require occasional or regular card evaluations.
 
-### 2. Segment and size
+### Segment and Size
 
-- **Served market (Luxembourg, floor estimate):** about six shops that sell trading cards, based on a Google Maps search for Luxembourg trading card and game shops, December 2026. Three are card specialists, and three are game or toy shops that may buy collections. This is a count of visible listings, not a census.
-- **Served market revenue:** 6 shops × €29 × 12 months = €2,088 a year, at the maximum share.
-- **Implication:** Luxembourg alone cannot reach break-even at this price. Growth needs neighbouring markets, which are not sized here.
+- **Served market (Luxembourg, floor estimate):** Approximately six shops that sell trading cards, based on a Google Maps search for Luxembourg trading card and game shops in December 2026. Three are card specialists, and three are game or toy shops that may purchase collections. This is a count of visible listings rather than a comprehensive census.
+- **Potential served market revenue:** Revenue depends on the subscription plans selected by customers.
 
-### 3. Business model
+| Scenario | Monthly revenue | Annual revenue |
+|---|---:|---:|
+| Six Basic subscriptions | €120 | €1,440 |
+| Six Professional subscriptions | €300 | €3,600 |
+| Six 10K subscriptions | €600 | €7,200 |
+| Three Basic, two Professional and one 10K subscription | €260 | €3,120 |
 
-Monthly subscription for businesses. The shop pays one fee per month for unlimited card reviews, with price benchmarks included. Billing is monthly. The product is sold to businesses only, because the Gemini API terms restrict use to professional or business purposes.
+These scenarios assume complete penetration of the identified Luxembourg market and represent hypothetical revenue rather than forecasts.
 
-### 4. Price and evidence
+- **Implication:** Luxembourg represents a suitable starting point for customer validation and pilot testing. However, sustainable growth would require expansion into neighbouring markets, particularly Belgium, Germany and France. These markets have not yet been sized.
 
-- **Price:** €29 per shop per month. This is an assumption. No shop has agreed to this price, and no interview has tested it.
-- **Evidence (current alternative cost):** SnapGradeAI's Collector pack costs $12 for 8 pre-grades, which is $1.50 per pre-grade (checked 13 December 2026 on snapgradeai.com). At 40 reviews a month, that is $60. A-Eye at €29 is about €0.73 per review at the same volume (≈ $0.84 at an assumed rate of €1 = $1.15). The two products differ in features, so this compares price only.
+### Business Model
 
-### 5. Unit economics
+**Revenue model.** A-Eye proposes a hybrid revenue model combining monthly subscriptions, customised business contracts and a pay-as-you-go option. The pricing structure is designed to accommodate businesses with different usage requirements, ranging from occasional card evaluations to high-volume professional reselling.
 
-**Usage assumption:** The subscription includes unlimited reviews, but the cost model assumes an average of 40 reviews per shop per month. Actual costs will depend on usage. This assumption needs to be tested during the pilot.
+| Plan | Price | Usage |
+|---|---|---|
+| Basic | €20/month | 500 monthly card evaluations for small businesses and occasional resellers. |
+| Professional | €50/month | 2,000 monthly card evaluations for businesses with regular evaluation needs. |
+| 10K | €100/month | 10,000 monthly card evaluations for high-volume businesses. |
+| Enterprise | Custom pricing | Customised business contracts for businesses requiring more than 10,000 monthly evaluations. |
+| Pay-as-you-go | €0.20/evaluation | Customers purchase prepaid evaluation credits without committing to a monthly subscription. |
 
-**Unit:** one active shop subscription for one month, with 40 card reviews per shop per month (assumption).
+All plans include card condition assessments, preliminary grade estimations and market price benchmarks.
 
-**AI cost per review (Gemini 3.8 Flash, paid tier, Google AI pricing page, checked 13 December 2026):**
-- Measured on one successful review: 3,248 input tokens and 447 output tokens.
-- Current input price: $0.75 per million. Output: $3.75 per million.
-- Cost per review: (3,248 × 0.75 + 447 × 3.75) ÷ 1,000,000 = $0.0041.
-- From 1 January 2027: input $1.50, output $7.50. Cost per review: $0.0082.
+This flexible pricing model allows customers to select a plan based on their evaluation frequency and business requirements. The pay-as-you-go option provides a lower barrier to entry, while monthly subscriptions and Enterprise contracts generate predictable recurring revenue.
 
-These estimates are based on token usage from one successful review. Actual costs may vary with photo count, image content and response length. The 2027 estimate uses the projected prices stated above and should be rechecked before launch.
+The service is intended for professional and business use, in accordance with the applicable Gemini API terms.
 
-**Per shop per month (40 reviews):**
-- AI cost now: 40 × $0.0041 = $0.16, about €0.14.
-- AI cost from 2027: 40 × $0.0082 = $0.33, about €0.29.
+### Price and Evidence
 
-**Other variable costs per shop per month:**
-- Payment processing: assumed 2.9% + €0.25 = €1.09. Verify with the payment provider.
-- Support: assumed 15 minutes at €25 an hour = €6.25.
+- **Price:** The proposed subscription prices and evaluation allowances are based on estimated operating costs, expected usage and competitor pricing. These remain assumptions, as no business has agreed to these prices and no customer interviews have validated willingness to pay.
+- **Evidence (current alternative cost):** SnapGradeAI's Collector pack costs $12 for eight pre-grades, equivalent to $1.50 per evaluation (checked on 13 December 2026 on snapgradeai.com). At 40 evaluations per month, this amounts to $60. In comparison, A-Eye's pay-as-you-go option would cost €8, approximately $9.20 at an assumed exchange rate of €1 = $1.15.
 
-**Total variable cost (now):** €0.14 + €1.09 + €6.25 = €7.48.
+| Product / Plan | Cost per evaluation at full usage |
+|---|---:|
+| SnapGradeAI Collector | ≈ €1.30 |
+| A-Eye Pay-as-you-go | €0.20 |
+| A-Eye Basic | €0.040 |
+| A-Eye Professional | €0.025 |
+| A-Eye 10K | €0.010 |
 
-**Contribution per shop per month:** €29.00 − €7.48 = **€21.52**, a **74.2%** margin.
+At 40 evaluations per month, A-Eye's pay-as-you-go option would be approximately 84.7% cheaper than the identified alternative.
 
-Without the support allowance, variable cost is €1.23, contribution €27.77, and margin 95.8%.
+The two products differ in functionality, evaluation methodology and potentially assessment accuracy. Therefore, this comparison considers pricing only and does not establish equivalence in product quality.
 
-Hosting is treated as a fixed monthly cost rather than a per-review variable cost. The model assumes the listed hosting plan can support the expected pilot usage.
+### Unit Economics
 
-### 6. Fixed costs and break-even
+**Usage assumption:** Subscription customers are assumed to consume their entire monthly evaluation allowance for the purpose of calculating a conservative contribution margin. Actual usage may be lower, resulting in higher contribution margins.
+
+**Unit:** One active business subscription for one month.
+
+**AI cost per evaluation (Gemini 3.8 Flash, paid tier, Google AI pricing page, checked 13 December 2026):**
+
+- Measured on one successful evaluation: 3,248 input tokens and 447 output tokens.
+- Current input price: $0.75 per million tokens.
+- Current output price: $3.75 per million tokens.
+- Current cost per evaluation: (3,248 × 0.75 + 447 × 3.75) ÷ 1,000,000 ≈ $0.0041.
+- From 1 January 2027: input price of $1.50 and output price of $7.50 per million tokens.
+- Projected cost per evaluation: approximately $0.0082, equivalent to €0.00713 at an assumed exchange rate of €1 = $1.15.
+
+The following calculations use the projected January 2027 prices, as these are more relevant to a potential commercial deployment.
+
+These estimates are based on token consumption from one successful evaluation. Actual costs may vary depending on the number of submitted photographs, image content, response length and repeated API requests.
+
+**Other variable costs per subscription per month:**
+
+- Payment processing: assumed 2.9% of the transaction amount plus €0.25.
+- Customer support: assumed 15 minutes per customer at €25 per hour, equivalent to €6.25 per month.
+
+**Monthly unit economics at full subscription utilisation:**
+
+| Metric | Basic | Professional | 10K |
+|---|---:|---:|---:|
+| Monthly revenue | €20.00 | €50.00 | €100.00 |
+| Monthly evaluations | 500 | 2,000 | 10,000 |
+| Gemini API cost | €3.57 | €14.26 | €71.30 |
+| Payment processing | €0.83 | €1.70 | €3.15 |
+| Customer support | €6.25 | €6.25 | €6.25 |
+| **Total variable costs** | **€10.65** | **€22.21** | **€80.70** |
+| **Monthly contribution** | **€9.35** | **€27.79** | **€19.30** |
+| **Contribution margin** | **46.8%** | **55.6%** | **19.3%** |
+
+All three subscription plans generate a positive contribution under the stated assumptions, even when customers consume their entire evaluation allowance.
+
+However, the 10K plan generates a lower contribution margin due to its significantly reduced price per evaluation. Its profitability is therefore more sensitive to increases in API costs and customer support requirements.
+
+**Pay-as-you-go economics:**
+
+To avoid disproportionate payment processing fees on individual €0.20 transactions, customers purchase prepaid evaluation credits.
+
+For example, a customer purchasing 50 evaluation credits:
+
+| Metric | Amount |
+|---|---:|
+| Revenue | €10.00 |
+| Gemini API cost | €0.36 |
+| Payment processing | €0.54 |
+| **Contribution before customer support** | **€9.10** |
+| **Contribution margin before customer support** | **91.0%** |
+
+Enterprise contracts are individually negotiated according to expected evaluation volumes, operating costs and customer requirements.
+
+Hosting and market data subscriptions are treated as fixed monthly costs for the initial deployment. Higher usage volumes may require additional infrastructure or API subscriptions.
+
+### Fixed Costs and Break-even
 
 | Item | Monthly cost | Basis |
-|---|---|---|
-| Pokémon Price Tracker API plan | €8.69 | $9.99 plan, converted at an assumed €1 = $1.15 |
-| Hosting (Hetzner Cloud, shared regular performance, 1 vCPU, 20 TB traffic) | €4.99 | Hetzner Cloud pricing page, checked 13 December 2026, excluding VAT.|
-| Domain (.com, renewal price, Namecheap, checked 13 December 2026) | €1.23 | €14.77 a year ÷ 12 |
+|---|---:|---|
+| Pokémon Price Tracker API plan | €8.69 | $9.99 plan, converted at an assumed €1 = $1.15. |
+| Hosting | €4.99 | Hetzner Cloud pricing page, checked 13 December 2026, excluding VAT. |
+| Domain (.com) | €1.23 | Namecheap renewal price of €14.77 per year, checked 13 December 2026. |
 | Accounting and legal basics | €150.00 | Estimate, not quoted. To be replaced with a firm's published or written price. |
 | **Total** | **€164.91** | |
 
-**Break-even:** €164.91 ÷ €21.52 per shop = 7.7, so **8 paying shops**.
+The number of customers required to reach operating break-even depends on the distribution of subscription plans and their actual utilisation.
 
-Founder time is not included. Insurance, marketing, and the paid Gemini tier's fixed charges, if any, are also not included.
+Assuming full subscription utilisation:
 
-### 7. Cold start
+| Subscription plan | Monthly contribution | Customers required for break-even |
+|---|---:|---:|
+| Basic | €9.35 | 18 |
+| Professional | €27.79 | 6 |
+| 10K | €19.30 | 9 |
 
-- **Product usefulness:** the app works from the first photo. It needs no customer data to be useful, and the price benchmarks come from PokéWallet and Pokémon Price Tracker.
-- **First customers:** Luxembourg has about six prospects, so the first 100 shops must come from neighbouring markets. This needs a separate market size and is not yet tested.
-- **First data:** the evaluation has 20 team photos. Shop photos could extend it, but only with the owners' written permission.
+**Example mixed-customer scenario:**
 
-### 8. Competition
+| Plan | Customers | Monthly revenue | Monthly contribution |
+|---|---:|---:|---:|
+| Basic | 5 | €100.00 | €46.75 |
+| Professional | 4 | €200.00 | €111.16 |
+| 10K | 1 | €100.00 | €19.30 |
+| **Total** | **10** | **€400.00** | **€177.21** |
 
-- **Status quo:** experienced staff judge condition by eye. It is free and fast, but not recorded or comparable.
-- **SnapGradeAI:** free first grade, then $1.50 per pre-grade on the Collector pack, with sub-grade breakdowns behind paid credits. A-Eye differs by showing defect locations, visible evidence, and price benchmarks.
-- **PSA pre-grade with professional grading:** Value at $39.99 and 70–100 business days. A-Eye is a fast first check before this cost, not a replacement for it.
+**Monthly operating result:** €177.21 − €164.91 = **€12.30**.
 
-### 9. Go-to-market
+Under this hypothetical customer distribution, A-Eye would reach operating break-even with ten paying subscription customers, even when all customers fully utilise their monthly evaluation allowances.
 
-- **First 100 shops:** trading card communities on Discord and Facebook, plus in-person card events in neighbouring countries. Luxembourg shops alone cannot supply 100 customers.
-- **Cost per acquired shop (guess):** €50, equal to about two hours of founder time at €25 an hour. No paid advertising is assumed.
+Revenue from pay-as-you-go customers and Enterprise contracts is excluded from this scenario.
 
-### 10. Risks
+Founder time outside the allocated customer support allowance, insurance, marketing, taxes, initial development expenditure and potential additional infrastructure or API subscription costs are not included.
 
-- **Model price and availability:** Gemini input and output prices roughly double from 1 January 2027, which doubles the AI cost per review but leaves it under €0.30 a shop per month. The evaluation logged three HTTP 503 responses before one success, and the primary model reached its free-tier daily limit during development. A paid tier removes the daily limit.
-- **Data rights:** the team owns its evaluation photos. Shop photos need written permission and a deletion policy.
-- **Regulation:** GDPR applies to any personal data in photos, such as names on documents. Google's Data Processing Addendum covers paid-tier processing, according to the Gemini terms. The EU AI Act is assumed not to apply to card condition scoring, but this needs checking.
-- **Single dependency:** the Gemini API. The fallback model is also from Google, and no second provider has been tested.
-- **Data providers:** PokéWallet and Pokémon Price Tracker terms can change, and the free tiers have daily limits.
-- **Terms of use:** the Gemini terms restrict consumer use and reliance on the service for financial advice. The app must present its output as decision support.
+Operating break-even does not imply recovery of the initial investment.
 
-### 11. Next steps (three months, €50,000, assumed allocation)
+### Cold Start
 
-| Item | Budget | Outcome |
-|---|---|---|
-| Paid Gemini billing, legal and data-protection review | €5,000 | Compliant terms, deletion policy, and data processing agreement in place |
-| Independent labelling of 100 card photos by a second reviewer | €3,000 | Evaluation with independent labels |
-| Pilot with shops in Belgium, Germany, and France | €15,000 | Interviews and a pilot offer with at least 15 shops |
-| Product work: accounts, payments, and hosting | €20,000 | Subscription sign-up and billing live |
-| Contingency | €7,000 | Reserve |
+- **Product usefulness:** The application provides value from the first submitted photograph. It does not require existing customer data to function, and market price benchmarks are retrieved from PokéWallet and Pokémon Price Tracker.
+- **First customers:** Luxembourg has approximately six identified prospects. Initial customer acquisition would focus on these businesses before expanding into neighbouring markets. Reaching the first 100 customers would require international expansion, which has not yet been validated.
+- **First data:** The initial application evaluation contains 20 photographs, with an additional multi-view experiment involving 10 cards. Photographs provided by participating businesses could extend the evaluation dataset, subject to appropriate permission and data protection requirements.
+- **Entry barrier:** The pay-as-you-go option allows businesses to evaluate the product without committing to a recurring subscription.
 
-**Target at the end of three months:** at least 9 paying shops. The calculated break-even point is 8 shops, so the ninth shop provides a small buffer. Without an independent label review and shop interviews, the evidence stays limited.
+### Competition
+
+- **Status quo:** Experienced shop staff assess card conditions manually. This requires no additional software expenditure and can be fast, but assessments may be subjective, inconsistent or undocumented.
+- **SnapGradeAI:** Offers a free initial grade, followed by paid evaluations at $1.50 per pre-grade through its Collector pack. A-Eye aims to differentiate itself through visual defect localisation, explanations, integrated market price benchmarks and flexible business-oriented pricing.
+- **Professional grading services (PSA):** The identified Value service costs $39.99 and has an estimated turnaround time of 70–100 business days. A-Eye provides a fast preliminary assessment before businesses commit to professional grading expenses. It is not intended to replace professional grading or authentication services.
+
+A-Eye's proposed competitive advantage combines preliminary card assessment, visual explanations and market price information within a single application.
+
+### Go-to-Market
+
+- **First customers:** Directly approach trading card shops in Luxembourg to demonstrate the application, gather feedback and validate willingness to pay.
+- **First 100 customers:** Expand customer acquisition through trading card communities on Discord and Facebook, direct business outreach and in-person trading card events in neighbouring countries.
+- **Customer acquisition cost (assumption):** €50 per acquired business, equivalent to approximately two hours of founder time at €25 per hour. No paid advertising expenditure is included in this estimate.
+- **Customer conversion:** Encourage businesses to initially use prepaid evaluation credits before transitioning to monthly subscriptions based on their evaluation requirements.
+- **Customer retention:** Provide consistent evaluations, transparent explanations, market price benchmarks and subscription plans adapted to different business sizes.
+
+The proposed acquisition channels, acquisition costs and conversion strategy have not yet been validated through commercial deployment.
+
+### Risks
+
+- **Model pricing and availability:** Gemini input and output prices are projected to double from 1 January 2027. Although the proposed subscription plans account for this increase, further price increases could reduce profitability, particularly for the 10K plan.
+- **API rate limits and outages:** During development, the primary Gemini model reached its free-tier daily request limit. The evaluation also recorded three HTTP 503 responses before a successful request. Commercial deployment would require an appropriate paid API tier, while remaining subject to applicable service quotas and availability.
+- **Customer usage:** Actual evaluation volumes and token consumption may differ from the assumptions used in the financial model. Multi-view evaluations and repeated requests may increase operating costs.
+- **Data rights:** The team owns the evaluation photographs or has permission to use them. Photographs provided by businesses would require appropriate usage permissions and a defined deletion policy.
+- **Regulation:** GDPR applies where personal data is processed. Under the EU AI Act, A-Eye would likely qualify as a non-high-risk AI system given its intended purpose of assessing collectible cards. Applicable transparency and data protection obligations require further assessment before commercial deployment.
+- **Single-provider dependency:** Both the primary and fallback Gemini models are provided by Google. No alternative AI provider has been tested.
+- **Market data providers:** PokéWallet and Pokémon Price Tracker may modify their pricing, request limits or terms of service. Higher evaluation volumes may require more expensive API subscriptions.
+- **Terms of use:** The application must comply with applicable Gemini API terms and present its evaluations and market recommendations as decision support rather than guaranteed financial outcomes.
+- **Commercial validation:** The proposed subscription prices, customer acquisition costs and willingness to pay have not yet been validated through customer interviews or commercial pilots.
+
+### Next Steps (Three Months, €50,000, Assumed Allocation)
+
+| Item | Budget | Expected outcome |
+|---|---:|---|
+| Paid Gemini billing, legal and data protection review | €5,000 | Appropriate service agreements, data processing arrangements and deletion policies. |
+| Independent labelling of 100 card photographs by a second reviewer | €3,000 | Expanded evaluation dataset with independently verified reference labels. |
+| Pilot with shops in Luxembourg, Belgium, Germany and France | €15,000 | Customer interviews, pricing validation and pilot offers involving at least 15 shops. |
+| Product development: accounts, payments, usage tracking and hosting | €20,000 | Commercially deployable application with subscription management, prepaid credits, evaluation limits and billing. |
+| Contingency | €7,000 | Reserve for unexpected technical, operational or commercial expenses. |
+| **Total** | **€50,000** | |
+
+**Target at the end of three months:** Acquire at least ten paying subscription customers and validate whether the proposed pricing structure aligns with actual customer requirements.
+
+An illustrative customer distribution of five Basic, four Professional and one 10K subscription would generate €400 in monthly recurring revenue and an estimated monthly contribution of €177.21, exceeding the estimated fixed monthly operating costs of €164.91.
+
+Additional objectives include validating customer willingness to pay, measuring actual evaluation consumption, assessing customer acquisition costs and verifying that external API subscriptions can support commercial usage.
+
+The proposed budget, customer acquisition targets and financial projections remain assumptions. Without independent evaluation labels, customer interviews and commercial pilot results, the available evidence remains limited.
 
 ## AI tools the team used
 

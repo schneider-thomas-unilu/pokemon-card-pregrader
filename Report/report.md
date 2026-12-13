@@ -34,7 +34,7 @@ Digital Transformation
 
 # 0) AI Usage Declaration
 
-Generative artificial intelligence (ChatGPT by OpenAI) was used during the preparation of this report to assist with proofreading, grammar and spelling corrections, paraphrasing, structural improvements, and enhancing the clarity, readability and professional tone of the written content.
+Generative artificial intelligence (ChatGPT by OpenAI) was used during the preparation of this report to assist with proofreading, grammar and spelling corrections, paraphrasing, structural improvements, and enhancing the clarity, readability, professional tone of the written content and condensing content to fit the constraints.
 
 The tool was also used to provide constructive feedback on the presentation and organisation of the authors' ideas. The underlying concepts, project decisions and technical contributions remain the work of the authors.
 
@@ -84,7 +84,7 @@ A-Eye is a web-based application accessible directly through a browser. It provi
 
 The application combines Computer Vision techniques with AI-assisted image analysis and external market data.
 
-## 2.1 Image Submission
+## 2.1) Image Submission
 
 The application allows users to upload photographs of the card they wish to evaluate.
 
@@ -96,7 +96,7 @@ The front photograph is used to determine whether the submitted image is suitabl
 
 *Figure 1 – A-Eye main interface*
 
-## 2.2 Card Detection and Evaluation
+## 2.2) Card Detection and Evaluation
 
 For the front photograph, the application uses Computer Vision techniques to automatically detect the corners of the card and calculate its centering.
 
@@ -116,7 +116,7 @@ Before proceeding with the evaluation, submitted images must pass several qualit
 
 The front photograph determines eligibility and card identification. Back and side photographs are used to provide additional visual information for defect observations.
 
-## 2.3 Grading Results and Market Analysis
+## 2.3) Grading Results and Market Analysis
 
 Once the submitted images have passed the quality checks, the application evaluates the condition of the card and returns an experimental grade between 1 and 10, accompanied by an explanation.
 
@@ -142,7 +142,7 @@ The application does not guarantee resale values or calculate potential profit. 
 
 A-Eye is a web-based application that follows a client-server architecture, separating the user interface, backend processing and external API integrations.
 
-## 3.1 Frontend
+## 3.1) Frontend
 
 The frontend is developed using ReactJS and Vite and runs directly in the user's browser.
 
@@ -150,7 +150,7 @@ It provides the interface through which users can upload or capture photographs 
 
 Communication with the backend is handled through REST API endpoints.
 
-## 3.2 Backend
+## 3.2) Backend
 
 The backend is implemented in Python using the FastAPI framework.
 
@@ -164,7 +164,7 @@ Each card review is processed through a single AI request containing all submitt
 
 The front photograph is used for eligibility checks and card identification. Additional back and side photographs are used to support defect observations.
 
-## 3.3 External API Integrations
+## 3.3) External API Integrations
 
 The application integrates several external APIs to support its evaluation and market analysis:
 
@@ -178,452 +178,231 @@ By combining AI-assisted condition assessments with external market information,
 
 ## 4.1) Task
 
-The objective of our evaluation is to assess the reliability and effectiveness of A-Eye in detecting visible defects on Pokémon cards and to determine whether the improvements introduced during development positively affected the application's performance.
+The evaluation assesses A-Eye's ability to detect visible Pokémon card defects, the impact of development improvements and whether additional viewing perspectives improve detection, particularly for bending.
 
-Additionally, we evaluate whether providing back and side pictures alongside the front picture improves defect detection, particularly for defects that are difficult to identify from a single perspective, such as card bending.
-
-The evaluation focuses on five defect categories:
-
-- Corner wear
-- Edge wear
-- Surface scratches
-- Bending or creases
-- Other visible issues
-
-Image quality validation, execution time and estimated API costs are also evaluated as secondary metrics.
+Five defect categories are evaluated: corner wear, edge wear, surface scratches, bending or creases, and other visible issues. Secondary metrics include image validation, execution time and estimated API costs.
 
 ## 4.2) Test Cases
 
-For the initial evaluation, we created a dataset consisting of 20 photographs representing different card conditions and image qualities. The dataset also includes two photographs that do not contain a card, allowing us to evaluate the application's ability to reject unsuitable inputs.
+The initial dataset consists of 20 photographs with varying card conditions and image qualities, including two photographs without cards.
 
-Reference labels were established through manual inspection, existing card inspection notes and a visual review of the submitted photographs. Each photograph was evaluated against the five defect categories.
+Reference labels were established through manual inspection, existing inspection notes and photograph reviews. Uncertain and inapplicable categories were excluded, while known defects were counted as missed when no review was returned.
 
-Uncertain and inapplicable defect categories were excluded from the calculations to avoid introducing unsupported assumptions into the evaluation. Known defects were counted as missed when the application did not return a defect review.
-
-A separate follow-up experiment was conducted using 10 cards to evaluate the impact of providing additional perspectives. Each card was evaluated twice:
-
-- Using only the front picture.
-- Using the front, back and right-side pictures.
-
-Both conditions used identical front pictures, corner landmarks, backend implementations and Gemini models to ensure comparability.
+A separate experiment involving 10 cards compares front-only evaluations against evaluations using front, back and right-side photographs. Both conditions use identical front photographs, corner landmarks, backend implementations and Gemini models.
 
 ## 4.3) Evaluation Metrics
 
-To evaluate the performance of our application, we use the following metrics:
+| Metric | Description |
+|---|---|
+| True Positives (TP) | Correctly identified defect categories. |
+| False Positives (FP) | Unsupported defect detections. |
+| False Negatives (FN) | Missed defect categories. |
+| Precision | TP / (TP + FP) |
+| Recall | TP / (TP + FN) |
+| Gate agreement | Agreement with reference image usability labels. |
+| Median execution time | Median request processing time. |
+| Estimated API cost | Gemini cost based on token consumption. |
 
-| Metric                | Description                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| True Positives (TP)   | Defect categories correctly identified by the application.                                        |
-| False Positives (FP)  | Defect categories reported by the application but not supported by the reference labels.          |
-| False Negatives (FN)  | Existing defect categories that the application failed to identify.                               |
-| Precision             | Proportion of reported defect categories that were correctly identified.                          |
-| Recall                | Proportion of existing defect categories successfully identified.                                 |
-| Gate Agreement        | Agreement between the application's image acceptance decision and the reference usability labels. |
-| Median Execution Time | Median time required to process an evaluation request, including communication with Gemini.       |
-| Estimated API Cost    | Estimated Gemini API cost based on the reported token consumption.                                |
-
-Precision and recall are calculated using the following formulas:
-
-**Precision** = TP / (TP + FP)
-
-**Recall** = TP / (TP + FN)
-
-The evaluation measures defect detection at the category level rather than individual defects. Consequently, these metrics do not measure the accuracy of defect localisation, severity estimation or the final estimated card grade.
+These metrics assess category-level defect detection, not defect localisation, severity or final grading accuracy.
 
 ## 4.4) Baseline
 
-The baseline implementation corresponds to Git revision `d345a2ad4d62`, which represents an earlier version of the application.
+The baseline corresponds to Git revision `d345a2ad4d62`. The revised implementation improves image validation, Gemini prompts, supporting edge imagery and structured response validation.
 
-The revised implementation introduces improvements to several components of the evaluation pipeline, including:
+Both implementations use identical photographs, automatic starting corner landmarks, normalised EXIF orientation and the `gemini-3.1-flash-lite` model. Model fallback and market pricing are disabled to isolate defect evaluation.
 
-- Image eligibility and quality validation.
-- Gemini evaluation prompts.
-- Supporting edge imagery.
-- Structured response validation.
-
-To ensure a fair comparison, both implementations were evaluated using identical submitted images and automatic starting corner landmarks. EXIF orientation was normalised where necessary.
-
-Both implementations used the same Gemini model, `gemini-3.1-flash-lite`. Model fallback and market pricing were disabled to isolate the defect evaluation process and avoid introducing additional variables.
-
-The evaluation was performed through an automated Python script that invokes the application's FastAPI endpoint and records the original responses, HTTP status codes, execution times, token consumption and estimated API costs.
+An automated Python script invokes the FastAPI endpoint and records responses, HTTP status codes, execution times, token consumption and estimated costs.
 
 ## 4.5) Before and After Results
 
 ### 4.5.1) Overall Defect Detection
 
-| Metric          | Baseline | Revised | Difference |
-| --------------- | -------: | ------: | ---------: |
-| True Positives  |       20 |      21 |         +1 |
-| False Positives |        6 |       7 |         +1 |
-| False Negatives |        3 |       2 |         −1 |
-| Precision       |    76.9% |   75.0% |    −1.9 pp |
-| Recall          |    87.0% |   91.3% |    +4.3 pp |
+| Metric | Baseline | Revised | Difference |
+|---|---:|---:|---:|
+| True Positives | 20 | 21 | +1 |
+| False Positives | 6 | 7 | +1 |
+| False Negatives | 3 | 2 | −1 |
+| Precision | 76.9% | 75.0% | −1.9 pp |
+| Recall | 87.0% | 91.3% | +4.3 pp |
 
-The revised implementation successfully identified 21 out of 23 reference-positive defect categories, compared to 20 in the baseline implementation.
-
-Recall increased from 87.0% to 91.3%, indicating that the revised application missed fewer existing defects. However, precision decreased slightly from 76.9% to 75.0%, meaning that the improvement in recall came at the expense of an additional unsupported defect detection.
-
-This represents a trade-off between identifying as many existing defects as possible and avoiding incorrect defect detections.
+The revised implementation identified 21 of 23 reference-positive defect categories, compared with 20 previously. Recall improved at the expense of slightly lower precision, demonstrating a trade-off between missed and unsupported defect detections.
 
 ### 4.5.2) Performance by Defect Category
 
-| Defect Category      | Baseline Precision | Revised Precision | Baseline Recall | Revised Recall |
-| -------------------- | -----------------: | ----------------: | --------------: | -------------: |
-| Corner wear          |              66.7% |             60.0% |           66.7% |         100.0% |
-| Edge wear            |              66.7% |             66.7% |          100.0% |         100.0% |
-| Surface scratches    |             100.0% |            100.0% |          100.0% |         100.0% |
-| Bending or creases   |              83.3% |             80.0% |           83.3% |          66.7% |
-| Other visible issues |              75.0% |            100.0% |          100.0% |         100.0% |
+| Defect category | Precision before | Precision after | Recall before | Recall after |
+|---|---:|---:|---:|---:|
+| Corner wear | 66.7% | 60.0% | 66.7% | 100.0% |
+| Edge wear | 66.7% | 66.7% | 100.0% | 100.0% |
+| Surface scratches | 100.0% | 100.0% | 100.0% | 100.0% |
+| Bending or creases | 83.3% | 80.0% | 83.3% | 66.7% |
+| Other visible issues | 75.0% | 100.0% | 100.0% | 100.0% |
 
-The most significant improvement was observed in corner wear detection, where recall increased from 66.7% to 100.0%. However, this also introduced additional false positives, reducing precision.
-
-Surface scratch and edge wear detection remained unchanged, while the detection of other visible issues improved in precision.
-
-Bending and crease detection experienced a decrease in both precision and recall. This limitation was investigated further through the multi-view evaluation.
+Corner wear recall improved significantly, while edge wear and scratch detection remained unchanged. Other visible issues improved in precision. Bending detection deteriorated, motivating the subsequent multi-view experiment.
 
 ### 4.5.3) Image Validation, Execution Time and Cost
 
-| Metric                | Baseline |  Revised | Difference |
-| --------------------- | -------: | -------: | ---------: |
-| Reviews returned      |    20/20 |    16/20 |         −4 |
-| Execution errors      |        0 |        0 |          0 |
-| Gate agreement        |    80.0% |   100.0% |     +20 pp |
-| Median execution time |   5.69 s |   3.93 s |     −30.9% |
-| Estimated Gemini cost | $0.01414 | $0.02567 |     +81.5% |
+| Metric | Baseline | Revised | Difference |
+|---|---:|---:|---:|
+| Reviews returned | 20/20 | 16/20 | −4 |
+| Execution errors | 0 | 0 | 0 |
+| Gate agreement | 80.0% | 100.0% | +20 pp |
+| Median execution time | 5.69 s | 3.93 s | −30.9% |
+| Estimated Gemini cost | $0.01414 | $0.02567 | +81.5% |
 
-One of the most significant improvements was observed in the image quality validation process. While the baseline implementation agreed with 16 out of 20 reference usability labels, the revised implementation achieved agreement across all 20 test cases.
+The revised implementation correctly rejected four unsuitable inputs, achieving 100% agreement with reference usability labels. Median execution time decreased by 30.9%, while estimated API costs increased by 81.5%.
 
-The revised implementation rejected four unsuitable inputs instead of returning potentially unreliable evaluations. This demonstrates the importance of validating submitted images before performing defect detection.
+Execution time and cost measurements cover the complete request pipeline, including rejected requests.
 
-Furthermore, the median execution time decreased by approximately 30.9%, improving the responsiveness of the application.
+Appendix A examines individual cases from this benchmark. Appendix B reports the separate multi-view experiment. Appendix C links to the data and reproduction instructions.
 
-However, the estimated Gemini API cost increased by approximately 81.5%. Although the absolute cost remains low within this experiment, this increase represents a trade-off that should be considered when scaling the application.
+# 5) Business Case
 
-The execution time and cost comparison covers the complete request pipeline, including rejected requests, rather than exclusively successful defect reviews.
+## 5.1) Customer and User
 
-## 4.6) Multi-View Evaluation
+A-Eye targets trading card shops and professional resellers. Shop staff are the primary users, while shop owners are the payers and decision-makers.
 
-To investigate the limitations of evaluating cards from a single perspective, we conducted a separate experiment using 10 Pokémon cards.
+## 5.2) Segment and Size
 
-The objective was to determine whether providing additional back and right-side pictures improves the application's ability to detect defects, particularly bending and creases.
+Approximately six potential shops were identified through a Google Maps search in Luxembourg (December 2026). At full market penetration, potential annual subscription revenue ranges from 6 × €20 × 12 = €1,440 to 6 × €100 × 12 = €7,200. Sustainable growth requires expansion into neighbouring markets, which have not yet been sized.
 
-### 4.6.1) Overall Defect Detection
+## 5.3) Business Model
 
-| Metric          | Front Only | Front, Back and Side | Difference |
-| --------------- | ---------: | -------------------: | ---------: |
-| True Positives  |         10 |                   11 |         +1 |
-| False Positives |          1 |                    3 |         +2 |
-| False Negatives |          3 |                    2 |         −1 |
-| Precision       |      90.9% |                78.6% |   −12.3 pp |
-| Recall          |      76.9% |                84.6% |    +7.7 pp |
+A-Eye combines monthly business subscriptions, Enterprise contracts and prepaid evaluation credits.
 
-Providing additional pictures increased overall recall from 76.9% to 84.6%, allowing the application to identify more existing defects.
-
-However, the additional visual information also introduced more unsupported findings, resulting in a decrease in precision.
-
-### 4.6.2) Bending and Crease Detection
-
-| Metric          | Front Only | Front, Back and Side |
-| --------------- | ---------: | -------------------: |
-| True Positives  |          2 |                    4 |
-| False Positives |          0 |                    0 |
-| False Negatives |          2 |                    0 |
-| Precision       |     100.0% |               100.0% |
-| Recall          |      50.0% |               100.0% |
-
-The most significant improvement was observed in bending and crease detection.
-
-When using only the front picture, the application successfully identified two out of four cards with bending or creases. When additional pictures were provided, all four affected cards were correctly identified without introducing additional false positives.
-
-These results demonstrate the value of providing additional perspectives when evaluating the physical condition of a Pokémon card, particularly for defects that cannot be reliably identified from a front-facing picture.
-
-### 4.6.3) Execution Time and Cost
-
-| Metric                | Front Only | Front, Back and Side | Difference |
-| --------------------- | ---------: | -------------------: | ---------: |
-| Reviews returned      |      10/10 |                10/10 |          0 |
-| Execution errors      |          0 |                    0 |          0 |
-| Median execution time |     4.37 s |               7.87 s |     +80.1% |
-| Estimated Gemini cost |   $0.01532 |             $0.02208 |     +44.1% |
-
-Providing additional pictures increases both execution time and API costs due to the additional visual information that must be processed by Gemini.
-
-This represents a trade-off between the completeness of the evaluation and the resources required to perform it.
-
-The results support our decision to make back and side pictures optional, allowing users to choose between a faster preliminary evaluation and a more comprehensive assessment.
-
-## 4.7) Failure Case Analysis
-
-Despite the improvements introduced during development, several limitations remain. The following failure cases were extracted from the original application responses and are quoted verbatim.
-
-### Failure Case 1 — Undetected Corner Wear
-
-**Test case:** Photo 3
-
-**Implementation:** Baseline
-
-**Expected result:** Corner wear detected.
-
-**Actual result:** Corner wear not detected.
-
-**Original response:**
-
-> The corners appear sharp and show no visible signs of whitening or fraying.
-
-The application failed to identify existing corner wear, resulting in a false negative.
-
-After the improvements were introduced, the revised implementation returned the following response for the same photograph:
-
-> Minor whitening visible on the top-left and bottom-left corners.
-
-The revised implementation successfully identified the defect category that was previously missed.
-
-### Failure Case 2 — Undetected Card Bending
-
-**Test case:** Card 3
-
-**Implementation:** Revised, front-only evaluation.
-
-**Expected result:** Bending detected.
-
-**Actual result:** Bending not detected.
-
-**Original response excerpt:**
-
-> `"evidence": ""`
-
-The application failed to identify the existing bending when provided with only the front picture.
-
-When the front, back and right-side pictures were submitted, the application returned the following response:
-
-> The right-edge profile view shows a clear, non-flat curvature of the card.
-
-This demonstrates how additional perspectives can provide visual information that is unavailable in a single front-facing picture.
-
-### Failure Case 3 — Unsupported Corner Wear Detection
-
-**Test case:** Photo 20
-
-**Implementation:** Revised
-
-**Expected result:** No corner wear detected.
-
-**Actual result:** Corner wear detected.
-
-**Original response:**
-
-> Minor whitening visible on the bottom-left and bottom-right corners.
-
-According to the reference labels, the reported corner wear was unsupported, resulting in a false positive.
-
-The baseline implementation also reported unsupported corner wear for this photograph, indicating that the introduced improvements did not resolve this particular issue.
-
-### Failure Case 4 — Unsupported Crease Detection
-
-**Test case:** Photo 14
-
-**Implementation:** Revised
-
-**Expected result:** No bending or creases detected.
-
-**Actual result:** Bending or creases detected.
-
-**Original response:**
-
-> A prominent vertical crease is visible running down the right side of the card.
-
-The application reported a crease that was not supported by the reference labels.
-
-This demonstrates that the model can produce convincing and specific descriptions of defects even when those findings are not supported by the available reference information.
-
-## 4.8) Limitations
-
-Although the evaluation demonstrates improvements in several areas, the results must be interpreted within the limitations of the experimental setup.
-
-The initial dataset consists of only 20 photographs, while the multi-view evaluation consists of 10 cards. A larger and more diverse dataset would be necessary to establish the application's reliability across different card designs, conditions and lighting environments.
-
-Furthermore, the reference labels were established through manual inspection by the project team and have not yet undergone a second independent review. Some reference labels were also revised after the initial replay, and the saved application responses were subsequently rescored.
-
-The evaluation measures defect detection at the category level and does not independently validate the accuracy of defect localisation, severity estimation or the final preliminary grade.
-
-Both experiments were conducted using `gemini-3.1-flash-lite`. Consequently, the measured results cannot automatically be generalised to the application's configured primary model, `gemini-3.8-flash`.
-
-Additionally, the market pricing and financial recommendation components were excluded from the experiments. Their accuracy and effectiveness therefore remain outside the scope of this evaluation.
-
-Finally, while the experiments provide technical evidence, further testing with actual collectors and resellers would be necessary to evaluate the application's effectiveness in real purchasing and grading decisions.
-
-## 4.9) Conclusion
-
-The evaluation demonstrates that the improvements introduced during the development of A-Eye increased overall defect recall, improved image quality validation and reduced median execution time.
-
-However, the revised implementation also introduced additional false positives and increased API costs, demonstrating that improving one aspect of the evaluation process does not necessarily improve all performance metrics.
-
-The multi-view evaluation provides particularly promising results for bending and crease detection, where providing additional pictures increased recall from 50.0% to 100.0% without introducing additional false positives within the evaluated dataset.
-
-These findings support the design of A-Eye as a preliminary evaluation and decision-support tool rather than a replacement for professional card grading.
-
-Future improvements should focus on reducing unsupported defect detections, expanding the evaluation dataset, independently validating reference labels and assessing the accuracy of the final grade estimation.
-
-## Business case
-
-### 1. Customer and user
-
-- **User:** shop staff who assess cards for buying, selling, or bundling collections.
-- **Payer:** the shop owner. In small shops, the owner is often also the user.
-- **Decision maker:** the shop owner.
-
-### 2. Segment and size
-
-- **Served market (Luxembourg, floor estimate):** about six shops that sell trading cards, based on a Google Maps search for Luxembourg trading card and game shops, December 2026. Three are card specialists, and three are game or toy shops that may buy collections. This is a count of visible listings, not a census.
-- **Served market revenue:** 6 shops × €29 × 12 months = €2,088 a year, at the maximum share.
-- **Implication:** Luxembourg alone cannot reach break-even at this price. Growth needs neighbouring markets, which are not sized here.
-
-### 3. Business model
-
-Monthly subscription for businesses. The shop pays one fee per month for unlimited card reviews, with price benchmarks included. Billing is monthly. The product is sold to businesses only, because the Gemini API terms restrict use to professional or business purposes.
-
-### 4. Price and evidence
-
-- **Price:** €29 per shop per month. This is an assumption. No shop has agreed to this price, and no interview has tested it.
-- **Evidence (current alternative cost):** SnapGradeAI's Collector pack costs $12 for 8 pre-grades, which is $1.50 per pre-grade (checked 13 December 2026 on snapgradeai.com). At 40 reviews a month, that is $60. A-Eye at €29 is about €0.73 per review at the same volume (≈ $0.84 at an assumed rate of €1 = $1.15). The two products differ in features, so this compares price only.
-
-### 5. Unit economics
-
-**Usage assumption:** The subscription includes unlimited reviews, but the cost model assumes an average of 40 reviews per shop per month. Actual costs will depend on usage. This assumption needs to be tested during the pilot.
-
-**Unit:** one active shop subscription for one month, with 40 card reviews per shop per month (assumption).
-
-**AI cost per review (Gemini 3.8 Flash, paid tier, Google AI pricing page, checked 13 December 2026):**
-- Measured on one successful review: 3,248 input tokens and 447 output tokens.
-- Current input price: $0.75 per million. Output: $3.75 per million.
-- Cost per review: (3,248 × 0.75 + 447 × 3.75) ÷ 1,000,000 = $0.0041.
-- From 1 January 2027: input $1.50, output $7.50. Cost per review: $0.0082.
-
-These estimates are based on token usage from one successful review. Actual costs may vary with photo count, image content and response length. The 2027 estimate uses the projected prices stated above and should be rechecked before launch.
-
-**Per shop per month (40 reviews):**
-- AI cost now: 40 × $0.0041 = $0.16, about €0.14.
-- AI cost from 2027: 40 × $0.0082 = $0.33, about €0.29.
-
-**Other variable costs per shop per month:**
-- Payment processing: assumed 2.9% + €0.25 = €1.09. Verify with the payment provider.
-- Support: assumed 15 minutes at €25 an hour = €6.25.
-
-**Total variable cost (now):** €0.14 + €1.09 + €6.25 = €7.48.
-
-**Contribution per shop per month:** €29.00 − €7.48 = **€21.52**, a **74.2%** margin.
-
-Without the support allowance, variable cost is €1.23, contribution €27.77, and margin 95.8%.
-
-Hosting is treated as a fixed monthly cost rather than a per-review variable cost. The model assumes the listed hosting plan can support the expected pilot usage.
-
-### 6. Fixed costs and break-even
-
-| Item | Monthly cost | Basis |
+| Plan | Price | Usage |
 |---|---|---|
-| Pokémon Price Tracker API plan | €8.69 | $9.99 plan, converted at an assumed €1 = $1.15 |
-| Hosting (Hetzner Cloud, shared regular performance, 1 vCPU, 20 TB traffic) | €4.99 | Hetzner Cloud pricing page, checked 13 December 2026, excluding VAT.|
-| Domain (.com, renewal price, Namecheap, checked 13 December 2026) | €1.23 | €14.77 a year ÷ 12 |
-| Accounting and legal basics | €150.00 | Estimate, not quoted. To be replaced with a firm's published or written price. |
-| **Total** | **€164.91** | |
+| Basic | €20/month | 500 evaluations |
+| Professional | €50/month | 2,000 evaluations |
+| 10K | €100/month | 10,000 evaluations |
+| Enterprise | Custom pricing | More than 10,000 monthly evaluations |
+| Pay-as-you-go | €0.20/evaluation | Prepaid credits |
 
-**Break-even:** €164.91 ÷ €21.52 per shop = 7.7, so **8 paying shops**.
+All plans include preliminary grading, defect assessments and market price benchmarks.
 
-Founder time is not included. Insurance, marketing, and the paid Gemini tier's fixed charges, if any, are also not included.
+## 5.4) Price and Evidence
 
-### 7. Cold start
+SnapGradeAI's Collector pack costs $12 for eight evaluations (snapgradeai.com, 13 December 2026). At 40 evaluations, SnapGradeAI costs $60, compared with A-Eye's €8 ($9.20, assuming €1 = $1.15), approximately 84.7% less. This compares prices, not assessment quality.
 
-- **Product usefulness:** the app works from the first photo. It needs no customer data to be useful, and the price benchmarks come from PokéWallet and Pokémon Price Tracker.
-- **First customers:** Luxembourg has about six prospects, so the first 100 shops must come from neighbouring markets. This needs a separate market size and is not yet tested.
-- **First data:** the evaluation has 20 team photos. Shop photos could extend it, but only with the owners' written permission.
+Customer willingness to pay remains unvalidated.
 
-### 8. Competition
+## 5.5) Unit Economics
 
-- **Status quo:** experienced staff judge condition by eye. It is free and fast, but not recorded or comparable.
-- **SnapGradeAI:** free first grade, then $1.50 per pre-grade on the Collector pack, with sub-grade breakdowns behind paid credits. A-Eye differs by showing defect locations, visible evidence, and price benchmarks.
-- **PSA pre-grade with professional grading:** Value at $39.99 and 70–100 business days. A-Eye is a fast first check before this cost, not a replacement for it.
+**Unit:** One active monthly business subscription, assuming full utilisation.
 
-### 9. Go-to-market
+**AI cost:** One measured Gemini 3.8 Flash evaluation consumed 3,248 input and 447 output tokens. According to Google's pricing page (13 December 2026), projected January 2027 prices are $1.50 and $7.50 per million input and output tokens, respectively.
 
-- **First 100 shops:** trading card communities on Discord and Facebook, plus in-person card events in neighbouring countries. Luxembourg shops alone cannot supply 100 customers.
-- **Cost per acquired shop (guess):** €50, equal to about two hours of founder time at €25 an hour. No paid advertising is assumed.
+Cost per evaluation:
 
-### 10. Risks
+(3,248 × $1.50 + 447 × $7.50) ÷ 1,000,000 ≈ $0.0082 ≈ €0.00713.
 
-- **Model price and availability:** Gemini input and output prices roughly double from 1 January 2027, which doubles the AI cost per review but leaves it under €0.30 a shop per month. The evaluation logged three HTTP 503 responses before one success, and the primary model reached its free-tier daily limit during development. A paid tier removes the daily limit.
-- **Data rights:** the team owns its evaluation photos. Shop photos need written permission and a deletion policy.
-- **Regulation:** GDPR applies to any personal data in photos, such as names on documents. Google's Data Processing Addendum covers paid-tier processing, according to the Gemini terms. The EU AI Act is assumed not to apply to card condition scoring, but this needs checking.
-- **Single dependency:** the Gemini API. The fallback model is also from Google, and no second provider has been tested.
-- **Data providers:** PokéWallet and Pokémon Price Tracker terms can change, and the free tiers have daily limits.
-- **Terms of use:** the Gemini terms restrict consumer use and reliance on the service for financial advice. The app must present its output as decision support.
+**Other variable costs:** Payment processing (2.9% + €0.25 per transaction) and customer support (15 minutes × €25/hour = €6.25/month). Hosting is treated as a fixed cost; no persistent photograph storage is required.
 
-### 11. Next steps (three months, €50,000, assumed allocation)
+| Metric | Basic | Professional | 10K |
+|---|---:|---:|---:|
+| Revenue | €20.00 | €50.00 | €100.00 |
+| AI cost | €3.57 | €14.26 | €71.30 |
+| Payment processing | €0.83 | €1.70 | €3.15 |
+| Support | €6.25 | €6.25 | €6.25 |
+| **Variable costs** | **€10.65** | **€22.21** | **€80.70** |
+| **Contribution** | **€9.35** | **€27.79** | **€19.30** |
+| **Margin** | **46.8%** | **55.6%** | **19.3%** |
 
-| Item | Budget | Outcome |
-|---|---|---|
-| Paid Gemini billing, legal and data-protection review | €5,000 | Compliant terms, deletion policy, and data processing agreement in place |
-| Independent labelling of 100 card photos by a second reviewer | €3,000 | Evaluation with independent labels |
-| Pilot with shops in Belgium, Germany, and France | €15,000 | Interviews and a pilot offer with at least 15 shops |
-| Product work: accounts, payments, and hosting | €20,000 | Subscription sign-up and billing live |
-| Contingency | €7,000 | Reserve |
+Contribution equals revenue minus variable costs; margin equals contribution divided by revenue.
 
-**Target at the end of three months:** at least 9 paying shops. The calculated break-even point is 8 shops, so the ninth shop provides a small buffer. Without an independent label review and shop interviews, the evidence stays limited.
+Pay-as-you-go credits are purchased in batches to minimise transaction fees. For example, 50 evaluations generate €10 − €0.36 (AI) − €0.54 (payment) = €9.10 contribution before support.
+
+## 5.6) Fixed Costs and Break-even
+
+| Monthly expense | Cost |
+|---|---:|
+| Pokémon Price Tracker API | €8.69 |
+| Hetzner hosting | €4.99 |
+| Domain registration | €1.23 |
+| Accounting and legal expenses (estimate) | €150.00 |
+| **Total** | **€164.91** |
+
+Break-even at full utilisation, rounded up:
+
+- Basic: €164.91 ÷ €9.35 = 18 customers.
+- Professional: €164.91 ÷ €27.79 = 6 customers.
+- 10K: €164.91 ÷ €19.30 = 9 customers.
+
+A mixed distribution of five Basic, four Professional and one 10K subscription generates €400 in revenue and €177.21 in contribution, leaving €12.30 after fixed costs.
+
+Taxes, marketing, insurance, additional infrastructure and initial investment recovery are excluded.
+
+## 5.7) Cold Start
+
+A-Eye requires no existing customer data and retrieves market prices through PokéWallet and Pokémon Price Tracker. The initial evaluation uses 20 photographs and a separate multi-view experiment involving 10 cards. Commercial pilots could expand the dataset with appropriate permissions.
+
+## 5.8) Competition
+
+| Alternative | A-Eye's differentiation |
+|---|---|
+| Manual inspection (status quo) | Structured assessments and visual defect explanations. |
+| SnapGradeAI ($1.50/evaluation) | Lower proposed pricing and integrated market benchmarks. |
+| PSA ($39.99, Value service) | Fast preliminary assessment before committing to professional grading. |
+
+A-Eye does not replace professional grading or authentication.
+
+## 5.9) Go-to-Market
+
+The first 100 customers would be targeted through direct shop outreach, Discord, Facebook and trading card events in Luxembourg, Belgium, Germany and France.
+
+Estimated acquisition cost: two hours of founder time × €25/hour = €50 per customer. This remains unvalidated.
+
+## 5.10) Risks
+
+- **API costs and availability:** Price increases, rate limits and outages may reduce profitability, particularly for the 10K plan.
+- **Data rights:** Evaluation photographs are owned by the team or used with permission. Customer photographs require appropriate usage permissions and retention policies.
+- **Regulation:** GDPR and applicable EU AI Act transparency obligations must be considered. A-Eye is likely a non-high-risk AI system.
+- **Dependencies:** Both AI models rely on Google Gemini. PokéWallet and Pokémon Price Tracker may change their prices, quotas or terms.
+- **Commercial uncertainty:** Pricing, customer demand, API capacity and acquisition costs remain unvalidated.
+
+## 5.11) Next Steps
+
+Proposed three-month allocation of €50,000:
+
+| Item | Budget |
+|---|---:|
+| API billing, legal and data protection | €5,000 |
+| Independent labelling of 100 photographs | €3,000 |
+| Interviews and pilots involving at least 15 shops | €15,000 |
+| Accounts, payments, usage tracking and deployment | €20,000 |
+| Contingency | €7,000 |
+| **Total** | **€50,000** |
+
+The objective is to acquire ten paying subscription customers, validate pricing and usage assumptions, and reach estimated monthly operating break-even.
+
+**A more detailed version of the business case, including financial calculations, sources, assumptions and risk analysis, is available in the project's [README on GitHub](https://github.com/schneider-thomas-unilu/pokemon-card-pregrader/blob/main/README.md).**
 
 # 6) Privacy, Risk and Ethics
 
-## 6.1 Privacy
+## 6.1) Privacy
 
-Users voluntarily upload photographs of their Pokémon cards for evaluation. However, these photographs may unintentionally contain personal information, such as names or faces, in the background.
+Users voluntarily upload photographs of Pokémon cards, which may unintentionally contain personal information, such as names or faces. Photographs are transmitted to Google's Gemini API for processing and are not persistently stored by A-Eye. Google's retention and processing practices are governed by its applicable API terms.
 
-A-Eye sends submitted photographs to the Gemini API for processing during a review. The application does not persistently store the submitted photographs.
+Users should avoid submitting photographs containing personal information. All evaluation photographs are owned by the team or used with permission.
 
-As A-Eye currently uses the free tier of Google's Gemini API, Google may use submitted content to provide, improve and develop its products and machine learning technologies.
+Commercial deployment would require further assessment of GDPR obligations, data retention policies and agreements with external service providers.
 
-Consequently, users should avoid submitting photographs containing personal information.
+## 6.2) Risk and Bias
 
-The team took and owns the photographs used in the evaluation or has permission to use them. Evaluation labels were assigned by the project team and have not yet been independently verified.
+Inaccurate defect detection, AI hallucinations, incorrect grade estimations and outdated market prices may lead to financial losses. External service outages and API rate limits may also interrupt evaluations.
 
-If A-Eye were deployed commercially, further work would be required to review the applicable data protection requirements, including GDPR obligations and the need for appropriate agreements with external service providers.
+Potential model bias may result in inconsistent assessments across different card languages, designs, editions, lighting conditions and image qualities. Furthermore, the limited evaluation dataset and lack of independently verified reference labels may introduce evaluation bias.
 
-## 6.2 Risk
+## 6.3) Ethics and EU AI Act
 
-The main risk associated with A-Eye is inaccurate card evaluation, which could lead to financial losses if users rely on incorrect assessments when purchasing, selling or submitting cards for professional grading.
+A-Eye promotes responsible AI usage by presenting grades as preliminary assessments, providing explanations and visually highlighting detected defects. The application does not authenticate cards, guarantee resale values or replace human judgement.
 
-Potential inaccuracies include:
+Under the EU AI Act, a commercially deployed A-Eye would likely qualify as a non-high-risk AI system, given its intended purpose of assessing collectible cards. Applicable transparency obligations, particularly under Article 50, must be considered.
 
-- False positive defect detections.
-- False negative defect detections.
-- AI-generated observations that are not supported by the photographs.
-- Incorrect preliminary grade estimations.
-- Outdated or unavailable market price information.
-
-The application also depends on external services, particularly the Gemini API and market data providers.
-
-During development, the primary Gemini model reached its free daily request limit of 20 requests. The application is configured to fall back to Gemini 3.1 Flash Lite when the primary model is unavailable, encounters a retryable error or times out.
-
-However, external service outages, API rate limits and changes to service terms may still interrupt evaluations.
-
-These limitations must be considered when interpreting the application's results.
-
-## 6.3 Ethics
-
-To promote responsible AI usage, A-Eye presents its grades as preliminary assessments rather than official professional grades.
-
-The application provides explanations and visual representations of detected defects to help users understand the observations made by the AI.
-
-The purpose of these explanations is to make the assessment process more transparent and to encourage users to review the results rather than accept them without question.
-
-A-Eye does not authenticate Pokémon cards, guarantee resale values or replace human judgement.
-
-Our objective is to support informed decision-making while avoiding misleading users about the reliability and authority of AI-generated assessments.
-
-## 6.4 Other
-
-Further technical, business and implementation details are available in the project's README.
+Users are informed that assessments are AI-generated. Further regulatory assessment would be required before commercial deployment.
 
 # 7) Limitations and Known Bugs
 
-## 7.1 Limitations
+## 7.1) Limitations
 
 - **Limited evaluation dataset:** The evaluation consists of 20 photographs for the application comparison and 10 cases for the multi-view evaluation. This sample size is insufficient to generalise the results to a wider range of Pokémon cards and imaging conditions.
 
@@ -643,7 +422,7 @@ Further technical, business and implementation details are available in the proj
 
 - **External service dependency:** The application relies on external APIs. Service outages, model overload, increased response times or unavailable market data may delay, interrupt or prevent evaluations.
 
-## 7.2 Known Bugs
+## 7.2) Known Bugs
 
 - **Limited pricing data for non-English cards:** Graded market prices are not always available for non-English Pokémon cards. To address this issue, the application falls back to the corresponding English card's pricing data and displays a disclaimer informing the user of the language discrepancy. However, market values may differ between language variants.
 
@@ -664,24 +443,69 @@ Development prompts for the IDE-based AI tools are documented in [prompts.md](..
 
 # 9) Individual Contributions
 
-## 9.1 Mauro Pires Quintas
+## 9.1) Mauro Pires Quintas
 
 - Backend development.
 - Repository structure and organisation.
 - Architecture diagram.
 
-## 9.2 Thomas Schneider
+## 9.2) Thomas Schneider
 
 - Frontend design and development.
 - User-facing quality-of-life improvements.
-- Application testing across different devices.
+- Cross-device application testing.
 
-## 9.3 Collaborative Work
+## 9.3) Collaborative Work
 
-Although the responsibilities listed above represent our primary areas of contribution, it is difficult to establish a strict separation of individual contributions, as the majority of the project was developed collaboratively.
+Although each team member had primary responsibilities, most of the project was developed collaboratively through late-night Discord sessions, mutual code reviews, technical discussions and joint problem-solving.
 
-Much of our work was carried out during late-night Discord sessions, involving continuous communication, mutual code reviews, technical discussions and joint problem-solving.
+Both members continuously exchanged feedback and contributed to technical and design decisions. Consequently, the final product reflects our combined efforts rather than a strict separation of individual contributions.
 
-Throughout the development process, we regularly reviewed each other's progress, exchanged feedback and sought each other's advice and opinions on both technical and design decisions.
+# 10) Appendices
 
-Consequently, the final product reflects our combined efforts, with both team members actively contributing to its development, improvement and overall direction.
+## Appendix A — Selected cases from the 20-photo benchmark
+
+The [per-photo results](../evaluation/results_table/per_image_results.csv) show how the changes in Section 4 affected individual photographs. The cases below illustrate the difference between rejecting an unsuitable photograph and missing a defect in a photograph accepted for review.
+
+| Photo | Reference observation | Outcome |
+|---|---|---|
+| 1 | Whitening on the upper-left corner | The baseline missed the wear. The revised app detected it. |
+| 3 | Corner wear and bending | The baseline missed both categories. The revised app detected corner wear but missed bending. |
+| 4 | Crease in the upper half and slight bending | The revised app returned a review but missed the bending or crease category. |
+| 11 | Dark, blurred photograph | The revised app rejected the photograph. |
+| 15 | Only part of the card visible | The revised app rejected the photograph. |
+| 17 and 19 | No visible card face | The revised app rejected both photographs. |
+
+Photos 3 and 4 account for both remaining false negatives in the revised benchmark. They also illustrate why agreement on image usability alone cannot establish that the review is complete.
+
+## Appendix B — Effect of additional views
+
+We reviewed the same ten cards twice, once with the front photograph alone and once with the back and right-side photographs added together. We alternated the order of the two conditions between cards. Both conditions returned all ten reviews.
+
+| Measure | Front only | Front, back and right side |
+|---|---:|---:|
+| Reference-positive categories detected | 10 of 13 | 11 of 13 |
+| Unsupported findings | 1 | 3 |
+| Overall precision | 90.9% | 78.6% |
+| Overall recall | 76.9% | 84.6% |
+| Cards with bending or creases detected | 2 of 4 | 4 of 4 |
+| Unsupported bending or crease findings | 0 | 0 |
+| Median time per request | 4.37 s | 7.87 s |
+| Estimated Gemini cost for ten requests | $0.01532 | $0.02208 |
+
+With the front photograph alone, A-Eye detected bending or creases on cards 5 and 7. With all three views, it also detected them on cards 3 and 4. Across the other defect categories, correct detections fell from eight to seven. This explains why two additional bending detections produced a net gain of one correct finding overall.
+
+Only four cards had confirmed bending or creases in our reference set. The [case-by-case comparison](../evaluation/results_table/view_comparison.md) supports testing additional views on a larger sample. Because we added both photographs together, we cannot tell how much each view contributed.
+
+## Appendix C — Checking the reported results
+
+The saved responses allow readers to check the figures without making new Gemini requests.
+
+| Analysis | Reference data | Recorded responses | Results |
+|---|---|---|---|
+| Section 4 and Appendix A | [Photo list](../evaluation/cases.csv) and [defect labels](../evaluation/reference_labels.csv) | [Baseline](../evaluation/runs/before.jsonl) and [revised](../evaluation/runs/after.jsonl) | [Metrics by category](../evaluation/results_table/metric_summary.csv) |
+| Appendix B | [Paired photographs and labels](../evaluation/multiview_reference.csv) | [Both viewing conditions](../evaluation/runs/view-comparison.jsonl) | [Multi-view results](../evaluation/results_table/view_comparison.md) |
+
+For example, summing the revised app’s `after_tp`, `after_fp` and `after_fn` columns in the per-photo results gives 21 correct findings, seven unsupported findings and two misses. Precision is 21 / 28 = 75.0%. Recall is 21 / 23 = 91.3%.
+
+The [evaluation guide](../evaluation/README.md) explains how to regenerate the summaries or repeat the requests. A fresh run requires a Gemini API key and may incur charges. The reference labels reflect our team's inspections and still need independent review.
