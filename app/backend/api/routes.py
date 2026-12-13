@@ -18,6 +18,7 @@ from starlette.concurrency import run_in_threadpool
 from ..services.centering import calculate_centering
 from ..services.card_pricing import lookup_card_prices
 from ..services.photo_quality import detail_problem, has_pixel_grid, has_visible_outline
+from ..services.photo_views import photo_view_problems
 from ..services.gemini_contract import (
     DEFECT_TYPES,
     gemini_response_schema,
@@ -561,18 +562,18 @@ async def _read_photo(upload: UploadFile, label: str = "Image") -> tuple[bytes, 
     return image_bytes, ALLOWED_FORMATS[image_format], image
 
 
-async def _read_optional_photo(upload: UploadFile | None, label: str) -> bytes | None:
+async def _read_optional_photo(upload: UploadFile | None, label: str) -> Image.Image | None:
     if upload is None:
         return None
     _, _, image = await _read_photo(upload, label)
+    return image
 
-    def encode():
-        image.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
-        output = BytesIO()
-        image.save(output, format="JPEG", quality=90)
-        return output.getvalue()
 
-    return await run_in_threadpool(encode)
+def _encode_optional_photo(image: Image.Image) -> bytes:
+    image.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+    output = BytesIO()
+    image.save(output, format="JPEG", quality=90)
+    return output.getvalue()
 
 
 @router.post("/analyze")
@@ -600,8 +601,17 @@ async def analyze_card(
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
-    back_image = await _read_optional_photo(back_image_file, "Back photo")
-    side_image = await _read_optional_photo(side_image_file, "Right-side photo")
+    back = await _read_optional_photo(back_image_file, "Back photo")
+    side = await _read_optional_photo(side_image_file, "Right-side photo")
+    retake_reasons = await run_in_threadpool(photo_view_problems, image, corners, back, side)
+    if retake_reasons:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "Check the uploaded photo views.", "retake_reasons": retake_reasons},
+        )
+
+    back_image = await run_in_threadpool(_encode_optional_photo, back) if back is not None else None
+    side_image = await run_in_threadpool(_encode_optional_photo, side) if side is not None else None
     edge_detail = await run_in_threadpool(_edge_detail, image, corners)
     try:
         async with asyncio.timeout(GEMINI_REVIEW_TIMEOUT_SECONDS):

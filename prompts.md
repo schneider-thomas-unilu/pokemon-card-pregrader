@@ -155,3 +155,6 @@
 74. i cant open the camera on the phone, it says "This browser cannot open a camera here. Try a supported browser on HTTPS or localhost
 75. can you also make it print the api after the conatiner runs, so i can always know where to open the app on the phone
 76. can you make it that a grade between 9-10 is a recommendation to grade
+77. for the front, back, and side pictures, do a detection before sending it to the google api.&#x20;
+
+    Detect that ther front card is really a front card, that the backside is really the backside and the side is really the sideo of the crad

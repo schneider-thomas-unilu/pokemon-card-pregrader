@@ -2,15 +2,22 @@ import asyncio
 import base64
 from io import BytesIO
 import json
+from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 from fastapi import HTTPException, UploadFile
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.backend.api import routes
 from app.backend.main.app import app
 from app.backend.services.gemini_contract import DEFECT_TYPES, GEMINI_PROMPT
+from app.backend.services.photo_views import photo_view_problems
+
+
+def evaluation_photo(name):
+    path = Path(__file__).resolve().parents[3] / "evaluation" / "images" / name
+    return UploadFile(filename=name, file=BytesIO(path.read_bytes()))
 
 
 def photo(name, size, color):
@@ -59,8 +66,8 @@ class PhotoViewTests(unittest.TestCase):
                 }
                 provider_response = {"candidates": [{"content": {"parts": [{"text": json.dumps(vision)}]}}]}
                 front = photo("front.png", (400, 600), "white")
-                back = photo("back.png", (800, 1400), "blue") if use_back else None
-                side = photo("side.png", (400, 120), "red") if use_side else None
+                back = evaluation_photo("image1_back.jpg") if use_back else None
+                side = evaluation_photo("image1_side.jpg") if use_side else None
                 with (
                     patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}),
                     patch.object(routes, "_quality_gate", return_value=[]) as gate,
@@ -105,6 +112,52 @@ class PhotoViewTests(unittest.TestCase):
                             self.assertLessEqual(max(image.size), 1280)
                 self.assertEqual(any(part.get("text", "").startswith("Card back.") for part in parts), use_back)
                 self.assertEqual(any(part.get("text", "").startswith("Right-edge profile.") for part in parts), use_side)
+
+    def test_mismatched_views_stop_the_review_before_gemini(self):
+        front = evaluation_photo("image1.jpeg")
+        back = evaluation_photo("image1_side.jpg")
+        side = evaluation_photo("image1_back.jpg")
+        with (
+            patch.object(routes, "_quality_gate", return_value=[]),
+            patch.object(routes, "_analyze_with_gemini") as gemini,
+            self.assertRaises(HTTPException) as error,
+        ):
+            asyncio.run(routes.analyze_card(
+                front, "[[25,30],[1450,30],[1450,2000],[25,2000]]",
+                "[[55,60],[1400,60],[1400,1950],[55,1950]]", back, side,
+            ))
+
+        self.assertEqual(error.exception.status_code, 422)
+        reasons = error.exception.detail["retake_reasons"]
+        self.assertTrue(any(reason.startswith("Back photo") for reason in reasons))
+        self.assertTrue(any(reason.startswith("Right-side photo") for reason in reasons))
+        gemini.assert_not_called()
+
+    def test_a_card_back_or_edge_in_the_front_slot_stops_the_review_before_gemini(self):
+        for suffix in ("back", "side"):
+            with (
+                self.subTest(view=suffix),
+                patch.object(routes, "_quality_gate", return_value=[]),
+                patch.object(routes, "_analyze_with_gemini") as gemini,
+                self.assertRaises(HTTPException) as error,
+            ):
+                asyncio.run(routes.analyze_card(
+                    evaluation_photo(f"image5_{suffix}.jpg"),
+                    "[[250,200],[3200,200],[3200,4300],[250,4300]]",
+                    "[[280,230],[3170,230],[3170,4270],[280,4270]]",
+                ))
+
+            self.assertEqual(error.exception.status_code, 422)
+            reasons = error.exception.detail["retake_reasons"]
+            self.assertTrue(any(reason.startswith("Front photo") for reason in reasons))
+            gemini.assert_not_called()
+
+    def test_accepts_a_sideways_photo_of_a_bent_card_back(self):
+        front = Image.new("RGB", (400, 600), "white")
+        corners = ((25, 30), (375, 30), (375, 570), (25, 570))
+        with Image.open(evaluation_photo("image7_back.jpg").file) as image:
+            back = ImageOps.exif_transpose(image).transpose(Image.Transpose.ROTATE_90)
+        self.assertEqual(photo_view_problems(front, corners, back, None), [])
 
     def test_invalid_optional_image_names_the_view(self):
         upload = UploadFile(filename="invalid.png", file=BytesIO(b"invalid image"))
