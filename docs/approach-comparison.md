@@ -1,4 +1,4 @@
-# Candidate Approaches — Pokémon Card PreGrader
+# Candidate Approaches — PokéView
 
 The comparison below contrasts two ways to build the defect-analysis component. Statements about model quality and speed are hypotheses until measured on the same labeled photos.
 

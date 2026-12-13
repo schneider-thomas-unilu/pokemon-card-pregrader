@@ -1,6 +1,6 @@
-# A-Eye Pokémon Card PreGrader
+# PokéView
 
-A-Eye reviews Pokémon cards from photos. The React frontend lets you adjust the card outline and printed border. The FastAPI backend estimates centering, asks Gemini to check the photos and identify visible defects, and calculates an experimental grade on a 1–10 scale. Optional pricing services add market comparisons and selling suggestions. See the [application architecture](../docs/architecture.md).
+PokéView reviews Pokémon cards from photos. The React frontend lets you adjust the card outline and printed border. The FastAPI backend estimates centering, asks Gemini to check the photos and identify visible defects, and calculates an experimental grade on a 1–10 scale. Optional pricing services add market comparisons and selling suggestions. See the [application architecture](../docs/architecture.md).
 
 ## Run with Docker
 
@@ -60,7 +60,7 @@ Set the model names in `app/.env` to models available to your Gemini project. Th
 ## Price comparison and selling suggestions
 
 - **Raw prices.** PokéWallet supplies TCGplayer market prices in USD and Cardmarket price trends in EUR when it has a matching card and finish. The app uses the card identity returned by Gemini, including the printed language, set, and collector number. If it finds a suitable English reference for a card printed in another language, it labels the prices as English and keeps the original language visible.
-- **Graded prices.** Pokémon Price Tracker adds median sold prices in USD for available grades when the app can verify the printing and match a TCGplayer product ID. Availability varies by card and grade.
+- **Graded prices.** Pokémon Price Tracker adds median sold prices in USD for a verified printing and finish. If sales in the printed language are unavailable, the app shows sales from a matching English printing when available and labels them as a language reference.
 - **Selling suggestions.** The review recommends professional grading for estimated grades of 9–10. At lower grades, it uses the estimate and available market data to suggest checking graded sales, selling raw, or bundling low-value cards. Marketplace links let the seller check current listings and the exact printing.
 
 ## Review a card

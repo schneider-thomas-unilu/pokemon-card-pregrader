@@ -163,7 +163,7 @@ def main():
     )
     first = next(iter(labels))
     notes = [
-        "# A-Eye evaluation",
+        "# PokéView evaluation",
         *([f"**Preliminary results for {len(labels)} paired photos.** The 20-photo reference is complete. "
             "The final before-and-after run is pending."] if args.diagnostic else []),
         "## Headline result — visible defect detection",

@@ -1,7 +1,7 @@
 flowchart LR
     user(["Collector<br/>Upload / camera · mark corners"])
 
-    subgraph app["A-Eye · Docker Compose"]
+    subgraph app["PokéView · Docker Compose"]
         direction LR
 
         subgraph client["Browser"]
@@ -25,7 +25,7 @@ flowchart LR
         analysis --> memory
     end
 
-    subgraph google["Google · outside A-Eye"]
+    subgraph google["Google · outside PokéView"]
         gemini["Gemini · Generative Language API v1beta<br/>models/{GEMINI_MODEL}:generateContent<br/>gemini-3.8-flash"]
     end
 

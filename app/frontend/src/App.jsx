@@ -88,9 +88,9 @@ export default function App() {
   return (
     <main className="shell">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="A-Eye home">
+        <a className="brand" href="#" aria-label="PokéView home">
           <img className="brand-logo" src={logo} alt="" width="144" height="144" />
-          <span>A-Eye</span>
+          <span>PokéView</span>
         </a>
       </header>
 

@@ -1,4 +1,4 @@
-# Pokémon Card PreGrader — Project Summary
+# PokéView — Project Summary
 
 ## Problem and target user
 
@@ -8,7 +8,7 @@ Pokémon card resellers must decide whether an ungraded card is worth buying or 
 
 We have no completed reseller sessions on record. Customer needs, willingness to pay, and decision thresholds remain hypotheses. The [reseller pilot](../evaluation/reseller-pilot.md) specifies how we will test the tool and record evidence with three active resellers.
 
-Alternatives include manual inspection, direct professional grading, and existing card-scanning tools. A-Eye combines a marked-up photo, geometry-based centering, and selling suggestions informed by raw and graded market benchmarks. This workflow still needs validation with users.
+Alternatives include manual inspection, direct professional grading, and existing card-scanning tools. PokéView combines a marked-up photo, geometry-based centering, and selling suggestions informed by raw and graded market benchmarks. This workflow still needs validation with users.
 
 ## Candidate approaches and current decision
 

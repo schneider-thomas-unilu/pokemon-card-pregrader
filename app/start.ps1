@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 
 $ErrorActionPreference = 'Stop'
 
@@ -6,7 +6,7 @@ Push-Location -LiteralPath $PSScriptRoot
 try {
     docker compose up --build --wait
     if ($LASTEXITCODE -ne 0) {
-        throw 'Docker Compose could not start A-Eye.'
+        throw 'Docker Compose could not start PokéView.'
     }
 
     $bindings = docker compose port frontend 80
@@ -23,7 +23,7 @@ try {
     Pop-Location
 }
 
-Write-Output "On this PC: http://localhost:$port"
+Write-Output "PokéView on this PC: http://localhost:$port"
 
 $phoneLinks = foreach ($adapter in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
     if ($adapter.OperationalStatus -ne 'Up' -or $adapter.NetworkInterfaceType -notin 'Ethernet', 'Wireless80211') {

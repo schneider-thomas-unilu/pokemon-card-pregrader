@@ -1,4 +1,4 @@
-# Pokémon Card PreGrader — Reproducible Experiment
+# PokéView — Reproducible Experiment
 
 ## Question and protocol
 

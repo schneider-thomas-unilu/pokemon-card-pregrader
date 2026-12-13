@@ -1,8 +1,8 @@
-# A-Eye Pokémon Card PreGrader
+# PokéView
 
 ## What it does
 
-A-Eye is a prototype web app that reviews Pokémon card photos. The user uploads or photographs the front of a card, which is required. They can optionally add a back photo and a photo of the long side. On the front photo, the user adjusts the outside corners and the inner printed-border corners. The app checks photo quality, estimates centering from the selected geometry, and sends the photos to Gemini to identify visible defects such as corner wear, edge wear, surface scratches, bending, and other visible issues. These findings are combined into an experimental 1–10 grade. Optional price lookups then show raw and graded market benchmarks with a selling suggestion. Results are preliminary and do not replace professional grading.
+PokéView is a prototype web app that reviews Pokémon card photos. The user uploads or photographs the front of a card, which is required. They can optionally add a back photo and a photo of the long side. On the front photo, the user adjusts the outside corners and the inner printed-border corners. The app checks photo quality, estimates centering from the selected geometry, and sends the photos to Gemini to identify visible defects such as corner wear, edge wear, surface scratches, bending, and other visible issues. These findings are combined into an experimental 1–10 grade. Optional price lookups then show raw and graded market benchmarks with a selling suggestion. Results are preliminary and do not replace professional grading.
 
 ## Users and value proposition
 
@@ -22,7 +22,7 @@ See [app/README.md](app/README.md) for details, including the phone address and 
 
 ## Architecture
 
-![PokéView System Architecture](../docs/architecture.svg)
+![PokéView System Architecture](docs/architecture.svg)
 
 PokéView is a web-based application that follows a client-server architecture, separating the user interface, backend processing and external API integrations.
 
