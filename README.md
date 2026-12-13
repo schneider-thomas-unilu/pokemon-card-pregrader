@@ -109,19 +109,32 @@ On bending and creases, the extra views raised recall from 50.0% to 100.0% with 
 
 ## Business case
 
-**Market.** The global trading card games market was USD 10.4 billion in 2026 and is forecast to reach USD 19.4 billion by 2036 at a 6.5% CAGR (Future Market Insights). Pokémon held 41.5% of franchise revenue in 2026 under this definition, which covers new sealed product only. Resale and grading are excluded. In North America, the market was USD 3.0 billion in 2026, and the secondary market was USD 0.8 billion in 2025, growing at 8.6% a year (Global Market Insights). A-Eye's relevant market is the secondary and grading segment, which these reports measure separately.
+**Market.** The global trading card games market was USD 10.4 billion in 2026 and is forecast to reach USD 19.4 billion by 2036 at a 6.5% CAGR (Future Market Insights). This figure covers new sealed product only. In North America, the market was USD 3.0 billion in 2026, and the secondary market was USD 0.8 billion in 2025, growing at 8.6% a year (Global Market Insights). Grading demand is high: major grading companies graded 3.80 million cards in November 2026, up 70% year over year (GemRate). Volume dipped in the most recent 30 days (GemRate, 12 December 2026).
 
-**Problem.** Professional grading is costly and slow. PSA's October 2026 update set Value at USD 39.99 and Standard at USD 59.99 per card, with estimated turnaround of 70–100 business days for those tiers. Major grading companies graded 26.8 million cards in 2025, up 32% from 2024 (GemRate). Grading costs can exceed the gain on a low-value card, so users need a preliminary check before they submit.
+**Customers.** Independent card shops in Luxembourg that buy and sell collections. A-Eye is sold to businesses only. The number of such shops in Luxembourg has not been established.
 
-**Offer.** A-Eye gives a preliminary condition check and an experimental grade before a user decides whether to grade, sell raw, or bundle. It does not replace professional grading and does not authenticate cards.
+**Problem.** Shops and collectors must judge card condition before buying or submitting cards for grading. PSA's October 2026 update set Value at USD 39.99 and Standard at USD 59.99 per card, with estimated turnaround of 70–100 business days for those tiers. Grading a low-value card may cost more than it adds to its value.
 
-**Cost structure.** At Standard paid Gemini rates, the evaluation's estimated model cost was about USD 0.0013 per API attempt and USD 0.0016 per returned review. The team's key is on the free tier, so actual charges were USD 0. [ADD: estimates for hosting, pricing API access, and support.]
+**Offer.** A preliminary condition check with an experimental grade, visible defect evidence, and raw and graded price benchmarks, delivered as a web app. It supports decisions about buying, grading, or selling. It does not replace professional grading and does not authenticate cards.
 
-**Revenue model.** [ADD: chosen model.] Any public or commercial release must account for the Gemini API restriction on consumer use and the restriction on financial advice.
+**Revenue model.** Monthly subscription for business use at €100 for unlimited tokens. Business-only use follows the Gemini API terms, which limit the service to professional or business purposes.
 
-**Risks.** Gemini's free tier uses submitted content to improve Google's products. The API terms restrict consumer use and reliance for financial advice, and they require paid billing for users in the EEA, Switzerland, and the UK.
+**Costs.**
+- Gemini API (paid tier, required before selling): about USD 0.004 per review now, about USD 0.008 from 1 January 2027. Based on a measured review of 3,248 input and 447 output tokens.
+- Pokémon Price Tracker: the API plan costs USD 9.99 a month and covers the graded-sales lookups the app uses. The free plan allows about 50 lookups a day, which is enough for a pilot only.
+- PokéWallet: free plan covers current calls, with a limit of 1,000 requests a day.
+- Hosting: none while the app runs on the team's laptop. A hosted version needs a server.
 
-**Validation.** Willingness to pay, demand from resellers, and competing AI pre-grading tools have not been tested. The reseller pilot is intended to test them.
+**Competition.** Several free or low-cost apps already predict PSA grades from photos, including SnapGradeAI, CardGrading.app, GradePokemon, CardGrade, and Binder AI. Most do not publish independent accuracy results. A-Eye's possible advantages are its front, back, and side inputs, its visible evidence, and its published evaluation. These advantages have not been tested with customers.
+
+**Validation status.** Three Luxembourg trading card shops were contacted by email. None replied. Customer demand is therefore untested.
+
+**Risks.**
+- Demand from shops is unproven, and the shop count is unknown.
+- Free competitors make it hard to charge a subscription.
+- Gemini's terms restrict consumer use and reliance on the service for financial advice. The app should present its output as decision support, not advice.
+- The free Gemini tier uses submitted content to improve Google's products, so billing must be on a paid tier before any customer uses the app.
+- Pricing data depends on third-party APIs whose terms can change.
 
 ## AI tools the team used
 
