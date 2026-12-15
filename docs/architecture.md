@@ -11,3 +11,11 @@ The browser handles capture, upload, and automatic placement of the outer and in
 - **Storage and secrets.** The app holds photos in browser state and request memory. It has no database or persistent photo store. Compose passes the keys from the ignored `app/.env` file to the backend only. Each provider receives its own key.
 
 The separate [experiment](../experiment/README.md) runs independently of the app. The earlier [SVG diagram](architecture-diagram.svg) and [Mermaid source](architecture-diagram.mmd) document the application before the pricing integrations.
+
+## Backend code map
+
+- `POST /api/analyze` coordinates validation, Gemini, grading, and pricing. Start in [analysis.py](../app/backend/api/analysis.py).
+- Upload decoding, retake guidance and checks for each photo view live in [photo_uploads.py](../app/backend/api/photo_uploads.py), [photo_quality.py](../app/backend/services/photo_quality.py), and [photo_views.py](../app/backend/services/photo_views.py).
+- Perspective correction and deductions live in [centering.py](../app/backend/services/centering.py) and [grading.py](../app/backend/services/grading.py).
+- The Gemini client manages requests, retries and timeouts. Its contract defines the prompt, schema and response validation. [gemini_client.py](../app/backend/services/gemini_client.py), [gemini_contract.py](../app/backend/services/gemini_contract.py).
+- Pricing services handle catalog matching, language fallback and graded sales lookups. [card_pricing.py](../app/backend/services/card_pricing.py), [graded_pricing.py](../app/backend/services/graded_pricing.py).

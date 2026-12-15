@@ -167,3 +167,5 @@
 80. if the correct graded card result is not available in the language default to english and add a disclaimer
 81. Can you also change the name to PokéView
 82. revert the name change, to A-Eye in the frontend
+83. in routes.py can you split them up, so that each route has their own correct tag and split th e file into multiple files with the correct tag
+84. can you go throught the backend and start documenting explaining and putting comments

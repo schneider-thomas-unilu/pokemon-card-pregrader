@@ -1,3 +1,5 @@
+"""Match a card identity to raw and graded market price references."""
+
 import json
 import logging
 import math
@@ -11,6 +13,7 @@ import urllib.request
 from .graded_pricing import lookup_graded_prices
 
 logger = logging.getLogger(__name__)
+# Map Gemini's printed-language codes to the aliases used by the set catalog.
 SET_LANGUAGES = {
     "en": {"en", "eng"}, "ja": {"ja", "jpn", "jap"}, "de": {"de", "deu", "ger"},
     "fr": {"fr", "fra", "fre"}, "it": {"it", "ita"}, "es": {"es", "spa"},
@@ -26,6 +29,7 @@ def _normalized(value):
 
 
 def _collector_number(value):
+    """Normalize padding while keeping the set denominator and letter prefixes."""
     return tuple(
         re.sub(r"(?<!\d)0+(?=\d)", "", _normalized(part))
         for part in str(value or "").split("/")
@@ -33,6 +37,7 @@ def _collector_number(value):
 
 
 def _set_name_matches(provider_name, set_name):
+    """Accept catalog names with or without a series prefix before the colon."""
     full_name = str(provider_name or "")
     return bool(set_name) and set_name in {
         _normalized(full_name), _normalized(full_name.partition(":")[2]),
@@ -40,6 +45,7 @@ def _set_name_matches(provider_name, set_name):
 
 
 def _name_matches(printed_name, info, *, exact=False):
+    """Match catalog names in any script, allowing listing suffixes by default."""
     def normalized_name(value):
         return "".join(char for char in unicodedata.normalize("NFKC", value).casefold() if char.isalnum())
 
@@ -54,6 +60,7 @@ def _name_matches(printed_name, info, *, exact=False):
 
 
 def _market_rows(card, source, finish):
+    """Convert Cardmarket EUR trends and TCGplayer USD market prices to display rows."""
     if source == "cardmarket":
         name, currency, metric = "Cardmarket", "EUR", "trend"
         variant_key, link_key = "variant_type", "product_url"
@@ -66,6 +73,7 @@ def _market_rows(card, source, finish):
     block = card.get(source) or {}
     url = block.get(link_key) or ""
     parsed = urllib.parse.urlsplit(url)
+    # Display links only when they use HTTPS on the named marketplace.
     if parsed.scheme != "https" or parsed.hostname not in {f"{source}.com", f"www.{source}.com"}:
         url = None
 
@@ -86,13 +94,19 @@ def _market_rows(card, source, finish):
 
 
 def _could_be_tcgplayer_finish(card, finish):
+    """Keep a candidate with compatible or missing US finish data."""
     prices = (card.get("tcgplayer") or {}).get("prices") or []
     variants = {_normalized(row["sub_type_name"]) for row in prices if row.get("sub_type_name")}
     return not variants or TCGPLAYER_FINISHES[finish] in variants
 
 
 def lookup_card_prices(identity):
-    """Look up a specific printing. A pricing failure must leave the card review usable."""
+    """Look up raw and graded prices for the identified set, number and finish.
+
+    Raw and graded prices can fall back to English independently. The response
+    carries each reference language so the frontend can label fallback prices.
+    Unavailable or ambiguous matches return a message for the completed review.
+    """
     api_key = os.getenv("CARD_PRICING_KEY", "").strip() or os.getenv("CARD_PRICING_KEY0", "").strip()
     if not api_key:
         return {"message": "Market pricing is unavailable."}
@@ -121,6 +135,7 @@ def lookup_card_prices(identity):
             return json.load(response)
 
     def find_english_references(named_sets, catalog_languages):
+        """Find English records by set or an exact name and full collector number."""
         english_sets = {set_id for set_id in named_sets if catalog_languages[set_id] in SET_LANGUAGES["en"]}
         query = number.strip()[:40]
         if len(english_sets) == 1:
@@ -151,6 +166,7 @@ def lookup_card_prices(identity):
         catalog_languages = {}
         named_sets = set()
         if language:
+            # Search can localize display text, so verify printing language by set ID.
             catalog = fetch("sets")["data"]
             catalog_languages = {str(entry["set_id"]): entry.get("language") for entry in catalog}
             named_sets = {
@@ -184,6 +200,7 @@ def lookup_card_prices(identity):
             if language:
                 set_id = str(info.get("set_id") or info.get("set_code"))
                 matches_set = set_id in set_ids
+                # Recover a missing set match using the full number and exact name.
                 if not set_ids and can_recover_set and actual_number == number_parts and (
                     not named_sets or set_id in named_sets
                 ) and _name_matches(printed_name, info, exact=True):
@@ -220,6 +237,7 @@ def lookup_card_prices(identity):
             for source in ("cardmarket", "tcgplayer")
         }
         sources = {source: cards[0] for source, cards in by_market.items() if len(cards) == 1}
+        # Keep distinct, unique marketplace matches and flag the printing for confirmation.
         separate_listings = (
             len(candidates) == 2 and len(sources) == 2
             and sources["cardmarket"]["id"] != sources["tcgplayer"]["id"]
@@ -241,6 +259,7 @@ def lookup_card_prices(identity):
             sources.get("tcgplayer", {}).get("tcgplayer"), finish, language=language,
         )
         graded_reference = None
+        # An English graded reference can supplement printed-language raw prices.
         if (not graded_prices and language not in (None, "en") and finish != "unknown"
                 and os.getenv("GRADED_PRICING_API_KEY", "").strip()):
             try:

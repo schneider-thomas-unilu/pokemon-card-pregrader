@@ -1,4 +1,4 @@
-"""Perspective-correct centering calculations from manually selected landmarks."""
+"""Perspective-correct centering calculations from submitted card landmarks."""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ def _validate_quadrilateral(
     ):
         raise ValueError(f"{label} contains a non-finite or non-numeric coordinate.")
 
+    # A convex outline in perimeter order turns in the same direction at each corner.
     cross_products = []
     for index in range(4):
         first = points[index]
@@ -66,6 +67,7 @@ def _card_to_unit_square(
     destinations = ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))
     matrix = []
     values = []
+    # Each corner pair supplies two equations for the eight transform coefficients.
     for (x, y), (u, v) in zip(outer, destinations):
         matrix.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
         values.append(u)
@@ -83,6 +85,7 @@ def _card_to_unit_square(
 
 
 def _ratio_text(first: float, second: float) -> str:
+    """Express opposing widths as shares of their combined width."""
     total = first + second
     if total <= 0:
         raise ValueError("Measured opposing borders must have positive total width.")
@@ -94,12 +97,18 @@ def calculate_centering(
     outer_corners: tuple[tuple[float, float], ...],
     inner_corners: tuple[tuple[float, float], ...],
 ) -> dict[str, float | str]:
-    """Calculate border percentages after rectifying the photographed card plane."""
+    """Measure printed margins and opposing ratios in the rectified card plane.
+
+    Both outlines use matching top-left, top-right, bottom-right and bottom-left
+    order. Each margin averages its two inner corners and is reported as a
+    percentage of the corresponding card dimension.
+    """
     _validate_quadrilateral(outer_corners, "Outer card")
     _validate_quadrilateral(inner_corners, "Inner border")
     transformed = tuple(
         _card_to_unit_square(outer_corners, point) for point in inner_corners
     )
+    # Allow a small landmark error at the outline and still require positive margins below.
     tolerance = 0.02
     if any(
         coordinate < -tolerance or coordinate > 1 + tolerance

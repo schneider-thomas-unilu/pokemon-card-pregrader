@@ -1,3 +1,5 @@
+"""Read graded eBay sale summaries from Pokémon Price Tracker."""
+
 import json
 import logging
 import math
@@ -12,6 +14,11 @@ GRADE_LABEL = re.compile(r"(psa|cgc|bgs|sgc|tag)(10|[1-9](?:_5)?)")
 
 
 def lookup_graded_prices(tcgplayer, finish, *, language=None):
+    """Return sale medians for the matched product and finish, or an empty list.
+
+    The TCGplayer product link provides the lookup ID. English references for
+    other languages are resolved by the caller before a separate lookup.
+    """
     api_key = os.getenv("GRADED_PRICING_API_KEY", "").strip()
     if not api_key or not tcgplayer or language not in (None, "en", "ja"):
         return []
@@ -47,6 +54,7 @@ def lookup_graded_prices(tcgplayer, finish, *, language=None):
         by_printing = sales.get("salesByPrinting") or {}
         grades = next((value for key, value in by_printing.items()
                        if key.casefold() == printing.casefold()), None)
+        # Use combined grade data only when the listing has a single confirmed finish.
         if grades is None and not by_printing and variants == {printing}:
             grades = sales.get("salesByGrade")
         if not grades:

@@ -1,6 +1,10 @@
 
 """Gemini prompt and structured response schema for the card-condition API."""
 
+import math
+from typing import Any
+
+
 DEFECT_TYPES = (
     "corner_wear",
     "edge_wear",
@@ -100,7 +104,11 @@ Never guess a price.
 
 
 def gemini_review_prompt(*, has_back: bool, has_right_edge: bool) -> str:
-    """Include condition checks only for the views attached to this request."""
+    """Extend the front review with condition instructions for each attached view.
+
+    Eligibility and card identity still come from the front. Locations use a
+    0-to-1000 scale along each axis of the photo that supports the finding.
+    """
     if not has_back and not has_right_edge:
         return GEMINI_PROMPT
 
@@ -144,7 +152,7 @@ def gemini_review_prompt(*, has_back: bool, has_right_edge: bool) -> str:
 
 
 def gemini_response_schema(*, location_views: tuple[str, ...] = ("front",)) -> dict:
-    """Return the JSON schema expected from Gemini."""
+    """Require a location view label when the request contains multiple views."""
 
     location_schema = {
         "type": "OBJECT",
@@ -235,3 +243,129 @@ def gemini_response_schema(*, location_views: tuple[str, ...] = ("front",)) -> d
         },
         "required": ["eligibility", "defects", "card_identity"],
     }
+
+
+def validate_gemini_review(result: dict[str, Any], location_views: tuple[str, ...]) -> None:
+    """Validate eligibility and defects before grading or rendering findings.
+
+    Normalize retake text and severity in place. In a review with multiple
+    views, drop markers whose view label cannot be mapped to an uploaded photo.
+    """
+    defects = result["defects"]
+
+    eligibility = result["eligibility"]
+
+    if not isinstance(eligibility, dict):
+        raise ValueError("Invalid eligibility response.")
+
+    required_eligibility_fields = {
+        "is_pokemon_card": bool,
+        "card_fully_visible": bool,
+        "has_obstructive_glare": bool,
+        "image_usable": bool,
+        "rejection_reason": str,
+    }
+
+    for field, expected_type in required_eligibility_fields.items():
+        value = eligibility.get(field)
+
+        if not isinstance(value, expected_type):
+            raise ValueError(f"Invalid eligibility field: {field}.")
+
+    if (
+        eligibility["is_pokemon_card"]
+        and eligibility["card_fully_visible"]
+        and not eligibility["has_obstructive_glare"]
+        and eligibility["image_usable"]
+    ):
+        eligibility["rejection_reason"] = ""
+    elif not eligibility["rejection_reason"].strip():
+        eligibility["rejection_reason"] = (
+            "The photo is not suitable for a reliable Pokémon card review. "
+            "Please upload a clearer photo showing the entire card."
+        )
+
+    if not isinstance(defects, dict) or set(defects) != set(DEFECT_TYPES):
+        raise ValueError("Unexpected defect categories.")
+
+    allowed_severities = {"none", "minor", "moderate", "severe"}
+
+    for defect_name, item in defects.items():
+        if not isinstance(item, dict):
+            raise ValueError(f"Invalid result for {defect_name}.")
+
+        present = item.get("present")
+        confidence = item.get("confidence")
+        severity = item.get("severity")
+        evidence = item.get("evidence")
+        locations = item.get("locations")
+
+        if not isinstance(present, bool):
+            raise ValueError("Invalid defect presence value.")
+
+        if (
+            isinstance(confidence, bool)
+            or not isinstance(confidence, (int, float))
+            or not math.isfinite(confidence)
+            or not 0 <= confidence <= 1
+        ):
+            raise ValueError("Invalid defect confidence.")
+
+        if not isinstance(severity, str):
+            raise ValueError("Invalid defect severity.")
+
+        severity = severity.strip().lower()
+
+        severity_aliases = {
+            "no": "none",
+            "not present": "none",
+            "low": "minor",
+            "mild": "minor",
+            "medium": "moderate",
+            "high": "severe",
+        }
+
+        severity = severity_aliases.get(severity, severity)
+
+        if severity not in allowed_severities:
+            raise ValueError("Invalid defect severity.")
+
+        item["severity"] = severity
+
+        if not isinstance(evidence, str):
+            raise ValueError("Invalid defect evidence.")
+
+        if not isinstance(locations, list) or len(locations) > 3:
+            raise ValueError("Invalid defect locations.")
+
+        if not present and (severity != "none" or locations):
+            raise ValueError(
+                "Absent defects must have severity none and no locations."
+            )
+
+        if present and severity == "none":
+            raise ValueError(
+                "Present defects must have a non-none severity."
+            )
+
+        verified_locations = []
+        for point in locations:
+            if not isinstance(point, dict):
+                raise ValueError("Invalid defect location point.")
+
+            x = point.get("x")
+            y = point.get("y")
+
+            if (
+                isinstance(x, bool)
+                or not isinstance(x, int)
+                or isinstance(y, bool)
+                or not isinstance(y, int)
+                or not 0 <= x <= 1000
+                or not 0 <= y <= 1000
+            ):
+                raise ValueError("Defect coordinates must be integers from 0 to 1000.")
+            if len(location_views) > 1 and point.get("view") not in location_views:
+                continue
+            verified_locations.append(point)
+        item["locations"] = verified_locations

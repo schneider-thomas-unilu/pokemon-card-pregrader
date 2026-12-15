@@ -9,8 +9,10 @@ from unittest.mock import patch
 from fastapi import HTTPException, UploadFile
 from PIL import Image, ImageOps
 
-from app.backend.api import routes
+from app.backend.api import analysis
+from app.backend.api.photo_uploads import read_optional_photo
 from app.backend.main.app import app
+from app.backend.services import gemini_client
 from app.backend.services.gemini_contract import DEFECT_TYPES, GEMINI_PROMPT
 from app.backend.services.photo_views import photo_view_problems
 
@@ -30,7 +32,9 @@ def photo(name, size, color):
 class PhotoViewTests(unittest.TestCase):
     def test_api_requires_only_front_photo_and_landmarks(self):
         openapi = app.openapi()
-        body = openapi["paths"]["/api/analyze"]["post"]["requestBody"]["content"]["multipart/form-data"]
+        operation = openapi["paths"]["/api/analyze"]["post"]
+        self.assertEqual(operation["tags"], ["Card Analysis"])
+        body = operation["requestBody"]["content"]["multipart/form-data"]
         schema_name = body["schema"]["$ref"].split("/")[-1]
         schema = openapi["components"]["schemas"][schema_name]
         self.assertEqual(set(schema["required"]), {"image_file", "card_corners", "inner_corners"})
@@ -70,12 +74,12 @@ class PhotoViewTests(unittest.TestCase):
                 side = evaluation_photo("image1_side.jpg") if use_side else None
                 with (
                     patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}),
-                    patch.object(routes, "_quality_gate", return_value=[]) as gate,
-                    patch.object(routes, "lookup_card_prices", return_value=None),
-                    patch.object(routes.urllib.request, "urlopen") as request,
+                    patch.object(analysis, "photo_quality_problems", return_value=[]) as gate,
+                    patch.object(analysis, "lookup_card_prices", return_value=None),
+                    patch.object(gemini_client.urllib.request, "urlopen") as request,
                 ):
                     request.return_value.__enter__.return_value.read.return_value = json.dumps(provider_response).encode()
-                    result = asyncio.run(routes.analyze_card(
+                    result = asyncio.run(analysis.analyze_card(
                         front, "[[25,30],[375,30],[375,570],[25,570]]",
                         "[[55,60],[345,60],[345,540],[55,540]]", back, side,
                     ))
@@ -118,11 +122,11 @@ class PhotoViewTests(unittest.TestCase):
         back = evaluation_photo("image1_side.jpg")
         side = evaluation_photo("image1_back.jpg")
         with (
-            patch.object(routes, "_quality_gate", return_value=[]),
-            patch.object(routes, "_analyze_with_gemini") as gemini,
+            patch.object(analysis, "photo_quality_problems", return_value=[]),
+            patch.object(analysis, "analyze_with_gemini") as gemini,
             self.assertRaises(HTTPException) as error,
         ):
-            asyncio.run(routes.analyze_card(
+            asyncio.run(analysis.analyze_card(
                 front, "[[25,30],[1450,30],[1450,2000],[25,2000]]",
                 "[[55,60],[1400,60],[1400,1950],[55,1950]]", back, side,
             ))
@@ -137,11 +141,11 @@ class PhotoViewTests(unittest.TestCase):
         for suffix in ("back", "side"):
             with (
                 self.subTest(view=suffix),
-                patch.object(routes, "_quality_gate", return_value=[]),
-                patch.object(routes, "_analyze_with_gemini") as gemini,
+                patch.object(analysis, "photo_quality_problems", return_value=[]),
+                patch.object(analysis, "analyze_with_gemini") as gemini,
                 self.assertRaises(HTTPException) as error,
             ):
-                asyncio.run(routes.analyze_card(
+                asyncio.run(analysis.analyze_card(
                     evaluation_photo(f"image5_{suffix}.jpg"),
                     "[[250,200],[3200,200],[3200,4300],[250,4300]]",
                     "[[280,230],[3170,230],[3170,4270],[280,4270]]",
@@ -162,6 +166,6 @@ class PhotoViewTests(unittest.TestCase):
     def test_invalid_optional_image_names_the_view(self):
         upload = UploadFile(filename="invalid.png", file=BytesIO(b"invalid image"))
         with self.assertRaises(HTTPException) as error:
-            asyncio.run(routes._read_optional_photo(upload, "Right-side photo"))
+            asyncio.run(read_optional_photo(upload, "Right-side photo"))
         self.assertEqual(error.exception.status_code, 415)
         self.assertIn("right-side photo", error.exception.detail)

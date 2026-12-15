@@ -39,6 +39,7 @@ def _shows_card_back(gray: np.ndarray, mask: np.ndarray | None = None) -> bool:
 
 
 def _matches_back_features(gray: np.ndarray, mask: np.ndarray | None) -> bool:
+    """Match distinctive points across the international or Japanese back design."""
     detector = cv2.ORB_create(nfeatures=2000, fastThreshold=12)
     keypoints, descriptors = detector.detectAndCompute(gray, mask)
     if descriptors is None or len(descriptors) < 12:
@@ -54,6 +55,7 @@ def _matches_back_features(gray: np.ndarray, mask: np.ndarray | None) -> bool:
 
         source = reference[[match.queryIdx for match in matches]]
         target = points[[match.trainIdx for match in matches]]
+        # Retain matches that agree on a single perspective transform.
         _, inliers = cv2.findHomography(source, target, cv2.RANSAC, 4.0)
         if inliers is None:
             continue
@@ -61,7 +63,7 @@ def _matches_back_features(gray: np.ndarray, mask: np.ndarray | None) -> bool:
         if matched.sum() < max(12, 0.25 * len(matches)):
             continue
 
-        # A patch of matching text alone does not establish a card back.
+        # Require matches spread across both dimensions of the reverse design.
         if min(np.ptp(source[matched], axis=0)) < 0.24:
             continue
         short, long = sorted(cv2.minAreaRect(target[matched])[1])
@@ -131,6 +133,7 @@ def _has_thin_profile(gray: np.ndarray) -> bool:
                                 and abs((centers[index, 0] + x0) / width - 0.5) < 0.15):
                             continue
                         area = np.s_[y:y + length, x:x + span]
+                        # Check how much of the joined strip has original contrast evidence.
                         supported_rows = ((regions[area] == index) & (mask[area] > 0)).any(axis=1)
                         if supported_rows.mean() > 0.66:
                             return True
@@ -141,8 +144,15 @@ def photo_view_problems(
     front: Image.Image, corners: tuple[tuple[float, float], ...],
     back: Image.Image | None, side: Image.Image | None,
 ) -> list[str]:
+    """Return retake guidance for views that fail their local appearance checks.
+
+    The front must look like a broad face without the known reverse pattern.
+    A supplied back must show that pattern, and a supplied side must show a
+    narrow profile. These checks use shape and image features from each photo.
+    """
     problems = []
     front_view = _grayscale_preview(front, 720)
+    # Restrict reverse-pattern matching to the selected card on the front photo.
     mask = np.zeros(front_view.shape, np.uint8)
     scale = np.float32((front_view.shape[1] / front.width, front_view.shape[0] / front.height))
     cv2.fillConvexPoly(mask, np.round(np.float32(corners) * scale).astype(np.int32), 255)
