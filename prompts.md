@@ -169,3 +169,12 @@
 82. revert the name change, to A-Eye in the frontend
 83. in routes.py can you split them up, so that each route has their own correct tag and split th e file into multiple files with the correct tag
 84. can you go throught the backend and start documenting explaining and putting comments
+85. can you check the A-Exe presentation pdf and explain using everything in the repository, how it got 0.02567 dollars, and 0.0082 dollars
+86. can you correct the page numbers in the powerpoint
+87. can you correct the page numbers in the pdf
+88. in the pdf change the "add changes after the tag", to a bullet point list of the changes i made today, like comments and documentation
+89. [https://www.youtube.com/watch?v=ue7XiQvQ1hY](https://www.youtube.com/watch?v=ue7XiQvQ1hY) add this link to the placeholder
+90. can you convert the pdf into a powerpoint file
+91. · Corrected the PDF page numbers
+
+    remove this from the pdf
